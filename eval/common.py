@@ -28,7 +28,32 @@ def setup_env(data_dir: str | None = None) -> Path:
         from app import config
         if str(config.DATA_DIR) != str(Path(os.environ["MYAI_DATA_DIR"]).resolve()):
             raise RuntimeError("app.config was imported before eval.common.setup_env(); MYAI_DATA_DIR not applied")
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles/pipes may not be UTF-8: never crash on Arabic output
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    _patch_registry()
     return Path(os.environ["MYAI_DATA_DIR"])
+
+
+def _patch_registry():
+    """Merge eval/models_extra.json into the model registry for this process only (config/models.json wins)."""
+    from app import config
+    if getattr(config.load_registry, "_eval_patched", False):
+        return
+    orig = config.load_registry
+    extra_file = EVAL / "models_extra.json"
+
+    def load_registry():
+        reg = orig()
+        if extra_file.exists():
+            extra = json.loads(extra_file.read_text(encoding="utf-8")).get("models", {})
+            reg = {**extra, **reg}
+        return reg
+
+    load_registry._eval_patched = True
+    config.load_registry = load_registry
 
 
 def settings_for(model: str, prompt_mode: str = "revised", temperature: float | None = 0.0, seed: int | None = 42,
