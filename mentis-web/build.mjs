@@ -21,7 +21,7 @@ for (const f of readdirSync("dist/configs").filter((f) => f.endsWith(".json"))) 
 writeFileSync("dist/configs/index.json", JSON.stringify(samples, null, 2) + "\n");
 
 await esbuild.build({
-  entryPoints: { widget: "src/widget.js", builder: "src/builder.js", chat: "src/chat.js", worker: "src/worker.js" },
+  entryPoints: { widget: "src/widget.js", builder: "src/builder.js", chat: "src/chat.js", studio: "src/studio.js", worker: "src/worker.js" },
   outdir: "dist/js", bundle: true, format: "esm", splitting: true, minify: true, sourcemap: false,
   target: ["chrome113", "edge113", "safari17", "firefox120"], logLevel: "info",
 });

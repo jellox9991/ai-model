@@ -1,21 +1,78 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis Model Studio — coming next</title><link rel="stylesheet" href="styles.css"></head>
+<title>Mentis Model Studio</title><link rel="stylesheet" href="styles.css"></head>
 <body>
 <nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html">Chat</a><a href="builder.html">Builder</a><a href="studio.html" aria-current="page">Model Studio</a></nav>
-<main class="page narrow">
-  <span class="pill soon">Coming next</span>
-  <h1>Model Studio</h1>
-  <p class="lead">Fine-tune an open-weight model with your own examples, compare it with the original, and export the trained adapter for your own deployment.</p>
-  <div class="card">
-    <h2>Planned workflow</h2>
-    <ol class="steps-list">
-      <li><b>Collect examples.</b> Approve question-and-answer pairs that show the behavior you want, kept separate from test questions.</li>
-      <li><b>Train a LoRA adapter</b> on your own GPU (QLoRA on a 16 GB card for 8B models). Training needs a GPU machine, so it runs outside the browser.</li>
-      <li><b>Compare</b> the adapter with the original model on held-out questions: correctness, refusals, made-up answers.</li>
-      <li><b>Export</b> the adapter for Ollama, llama.cpp or your own deployment.</li>
-    </ol>
-    <p class="hint">Studio opens after the Builder's create → test → publish flow is solid. The training scripts already exist in this repository under <code>finetune/</code> for local use.</p>
+<main class="page wide">
+  <div class="builder-head"><div><h1>Model Studio</h1><p class="hint">Fine-tune an open-weight model on your own examples, compare it with the original, export the adapter. Your project is saved in this browser only.</p></div>
+    <ol class="stepper" role="tablist">
+      <li><button type="button" data-go="goal" role="tab">1 · Goal</button></li>
+      <li><button type="button" data-go="examples" role="tab">2 · Examples</button></li>
+      <li><button type="button" data-go="train" role="tab">3 · Train</button></li>
+      <li><button type="button" data-go="compare" role="tab">4 · Compare</button></li>
+      <li><button type="button" data-go="export" role="tab">5 · Export</button></li>
+    </ol></div>
+
+  <div class="card" id="editor">
+    <section data-step="goal">
+      <h2>What should improve?</h2>
+      <p class="hint">Fine-tune for <b>one specific behavior</b> you have seen go wrong: for example, the model drifts into English when asked in Arabic, or answers your product questions too vaguely. If a better prompt or more website content fixes it, use the Builder instead: it's faster and needs no training.</p>
+      <div class="row"><div><label for="base">Base model</label><select id="base"></select></div><div><label for="behavior">Behavior name</label><input id="behavior" placeholder="e.g. answer-first-arabic"></div></div>
+      <p class="hint" id="baseNote"></p>
+      <label for="goal">The gap you measured</label><textarea id="goal" class="field" rows="3" placeholder="e.g. In 6 of 10 Arabic questions the base model answered in English or opened with a long preamble."></textarea>
+      <div class="row"><div><label for="approver">Approved by (your name)</label><input id="approver"></div><div><label for="epochs">Training epochs</label><input id="epochs" type="number" min="1" max="10" value="3"></div></div>
+    </section>
+
+    <section data-step="examples" hidden>
+      <div class="row" style="align-items:center"><h2 style="margin:0">Examples</h2>
+        <div class="row" style="flex:none;flex-wrap:wrap">
+          <button type="button" class="btn ghost" id="addEx">Add example</button>
+          <label class="btn ghost file">Import JSONL<input type="file" id="importJsonl" accept=".jsonl,.json" hidden></label>
+          <button type="button" class="btn ghost" id="fromBuilder">Import from my Builder assistant</button>
+          <button type="button" class="btn ghost" id="approveAll">Approve all reviewed</button></div></div>
+      <p class="hint">Each example is a question and the exact answer you want the model to learn. Mark about 1 in 5 as <b>held-out</b>: those are never trained on and are used to compare the models. Write held-out questions fresh, don't rephrase training ones. Approve only answers you have read and are happy for the model to repeat; fine-tuned weights can leak their training text.</p>
+      <div id="stats" class="statrow"></div>
+      <ul id="problems" class="warnlist"></ul>
+      <div id="examples"></div>
+    </section>
+
+    <section data-step="train" hidden>
+      <h2>Train</h2>
+      <p class="hint">Training needs a GPU, so it runs outside the browser. Pick one. Both use your approved examples and keep the loss on the answers only.</p>
+      <div id="trainBlock"></div>
+      <div class="tools" style="margin-top:12px">
+        <div class="card-inner"><h3>Google Colab (free GPU)</h3><p class="hint">Download the notebook, open it at colab.research.google.com (File → Upload notebook), choose a T4 GPU, run all cells. It trains, compares with the original on your held-out questions and downloads <code>adapter.zip</code> and <code>comparison.json</code>.</p><button type="button" class="btn" id="dlNotebook">Download Colab notebook</button></div>
+        <div class="card-inner"><h3>Your own GPU</h3><p class="hint">Uses the training scripts in this repository (<code>finetune/</code>), with the same approval and leak checks.</p><button type="button" class="btn ghost" id="dlKit">Download training kit</button><pre id="localSteps" class="small-pre"></pre></div>
+        <div class="card-inner"><h3>What to expect</h3><p class="hint" id="expect"></p></div>
+      </div>
+    </section>
+
+    <section data-step="compare" hidden>
+      <h2>Compare with the original</h2>
+      <p class="hint">Scores every held-out answer against your reference answer: word overlap with the reference, unnecessary refusals, and made-up specifics (prices, numbers, dates, links not in the reference). Higher overlap and fewer flags is better; read the answers too.</p>
+      <div class="tools">
+        <div class="card-inner"><h3>Load Colab results</h3><p class="hint">Upload the <code>comparison.json</code> your notebook downloaded.</p><label class="btn ghost file">Upload comparison.json<input type="file" id="cmpFile" accept=".json" hidden></label></div>
+        <div class="card-inner"><h3>Run in this browser</h3>
+          <label for="modelB">Fine-tuned model (browser format, from the notebook's last step)</label><input id="modelB" placeholder="https://huggingface.co/you/your-model-q4f16_1-MLC">
+          <p><button type="button" class="btn" id="runCmp">Run comparison</button></p><p class="hint" id="cmpStatus"></p></div>
+      </div>
+      <div id="cmpSummary"></div><div id="cmpTable"></div>
+    </section>
+
+    <section data-step="export" hidden>
+      <h2>Export</h2>
+      <p class="hint">The trained adapter is the <code>adapter.zip</code> your training run produced (LoRA weights in PEFT safetensors format). It only works with its base model. Below are the files to deploy it, plus your data and results.</p>
+      <div class="tools">
+        <div class="card-inner"><h3>Ollama</h3><pre id="modelfile" class="small-pre"></pre><button type="button" class="btn ghost" id="dlModelfile">Download Modelfile</button></div>
+        <div class="card-inner"><h3>Hugging Face / your server</h3><p class="hint">Load the adapter with PEFT on top of <code id="hfBase"></code>, or merge it into the base weights (the notebook's last cell does this) and serve with vLLM, TGI or llama.cpp. Keep the base model's license.</p></div>
+        <div class="card-inner"><h3>Browser (Mentis)</h3><p class="hint">After the notebook's optional last step, paste the Hugging Face URL into Compare to try it here. Using it in a published assistant is coming next.</p></div>
+      </div>
+      <p class="row" style="flex:none;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn ghost" id="dlTrain">train.jsonl</button><button type="button" class="btn ghost" id="dlHeld">heldout.jsonl</button><button type="button" class="btn ghost" id="dlProject">Studio project (.json)</button><button type="button" class="btn ghost" id="dlReport">Comparison report (.md)</button></p>
+    </section>
+    <div class="stepnav"><button type="button" class="btn ghost" id="prev">Back</button><button type="button" class="btn" id="next">Next</button></div>
   </div>
-  <p><a class="btn" href="builder.html">Build an assistant now</a></p>
-</main></body></html>
+</main>
+<template id="exTpl"><div class="ex card-inner"><div class="ex-head"><b class="ex-id"></b><select class="ex-split"><option value="train">Training</option><option value="heldout">Held-out</option></select>
+  <label class="chk"><input type="checkbox" class="ex-ok"> Approved</label><button type="button" class="linkbtn ex-draft">Draft answer with the base model</button><button type="button" class="linkbtn ex-del">Remove</button></div>
+  <textarea class="field ex-q" rows="2" dir="auto" placeholder="Question"></textarea><textarea class="field ex-a" rows="3" dir="auto" placeholder="The answer the model should give"></textarea></div></template>
+<script type="module" src="js/studio.js"></script></body></html>

@@ -33,7 +33,7 @@ jobs:
       - run: npm run build
       - name: Check the build output
         run: |
-          for f in index.html chat.html builder.html studio.html widget.html admin.html embed.js configs/index.json configs/base-design.json configs/store-sample.json configs/portfolio-sample.json test-embed/index.html sample-site/index.html js/widget.js js/builder.js js/chat.js js/worker.js; do
+          for f in index.html chat.html builder.html studio.html widget.html admin.html embed.js configs/index.json configs/base-design.json configs/store-sample.json configs/portfolio-sample.json test-embed/index.html sample-site/index.html js/widget.js js/builder.js js/chat.js js/studio.js js/worker.js; do
             test -s "dist/$f" || { echo "missing dist/$f"; exit 1; }
           done
           for c in dist/configs/*.json; do node -e "JSON.parse(require('fs').readFileSync('$c','utf8'))"; done
