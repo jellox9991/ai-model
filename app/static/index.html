@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>My AI</title>
+  <link rel="stylesheet" href="/static/vendor/hljs-light.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="/static/vendor/hljs-dark.css" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/marked.min.js" defer></script>
+  <script src="/static/vendor/purify.min.js" defer></script>
+  <script src="/static/vendor/highlight.min.js" defer></script>
+  <script src="/static/app.js" type="module"></script>
+</head>
+<body data-mode="direct">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name" id="brand-name" data-name>My AI</span>
+    </div>
+
+    <div class="mode-switch" role="group" aria-label="Mode">
+      <button type="button" id="mode-direct" class="mode-btn" aria-pressed="true">Direct</button>
+      <button type="button" id="mode-project" class="mode-btn" aria-pressed="false">Project</button>
+    </div>
+
+    <div class="topbar-right">
+      <button type="button" id="status-pill" class="status-pill" data-state="unknown" title="Model status">
+        <span class="dot" aria-hidden="true"></span><span id="status-text">Checking model…</span>
+      </button>
+      <button type="button" id="open-settings" class="icon-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm8.1-2.6.02-.9-.02-.9 2-1.5-2-3.5-2.3.9a7.6 7.6 0 0 0-1.6-.9L15.8 3h-4l-.4 2.4c-.6.2-1.1.5-1.6.9L7.5 5.4l-2 3.5 2 1.5-.02.9.02.9-2 1.5 2 3.5 2.3-.9c.5.4 1 .7 1.6.9l.4 2.4h4l.4-2.4c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.5-2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="backend-banner" class="banner" role="alert" hidden></div>
+
+  <div class="layout">
+    <!-- ============================== Sidebar -->
+    <aside class="sidebar" aria-label="Conversations">
+      <section class="side-section" data-show="direct">
+        <button type="button" id="new-chat" class="btn btn-primary btn-block">
+          <span aria-hidden="true">＋</span> New chat
+        </button>
+        <h2 class="side-title">Saved chats</h2>
+        <ul id="chat-list" class="item-list" aria-label="Saved chats"></ul>
+        <p id="chat-list-empty" class="muted small" hidden>No chats yet.</p>
+      </section>
+      <section class="side-section" data-show="project">
+        <button type="button" id="new-task" class="btn btn-primary btn-block">
+          <span aria-hidden="true">＋</span> New task
+        </button>
+        <h2 class="side-title">Tasks</h2>
+        <ul id="task-list" class="item-list" aria-label="Tasks"></ul>
+        <p id="task-list-empty" class="muted small" hidden>No tasks yet.</p>
+      </section>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <!-- ============================== Direct mode -->
+      <section id="direct-view" class="view" data-show="direct" aria-label="Chat">
+        <div id="drop-overlay" class="drop-overlay" hidden><div>Drop files to add them to this chat</div></div>
+        <div id="messages" class="messages" aria-live="polite">
+          <div id="welcome" class="welcome">
+            <h1>Hello, I'm <span data-name>My AI</span>.</h1>
+            <p>I run on this computer. Ask anything in English or العربية, or attach a PDF, text, Markdown or code file to ask about it.</p>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <div id="doc-chips" class="chips" aria-label="Documents in this chat"></div>
+          <form id="composer" class="composer" autocomplete="off">
+            <input type="file" id="file-input" multiple hidden
+                   accept=".pdf,.txt,.md,.markdown,.csv,.json,.py,.js,.ts,.html,.css,.xml,.yaml,.yml,.log,.rst,.tex">
+            <button type="button" id="attach-btn" class="icon-btn" aria-label="Attach a file" title="Attach a file (PDF, text, Markdown, code)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8-8a3.4 3.4 0 0 1 4.8 4.8l-8 8a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </button>
+            <textarea id="prompt" rows="1" dir="auto" placeholder="Message My AI…" aria-label="Message"></textarea>
+            <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+            <button type="button" id="stop-btn" class="btn btn-danger" hidden>Stop</button>
+          </form>
+          <p class="hint muted small">Enter to send · Shift+Enter for a new line · Esc to stop</p>
+        </div>
+      </section>
+
+      <!-- ============================== Project mode -->
+      <section id="project-view" class="view project" data-show="project" aria-label="Project">
+        <div class="task-pane">
+          <!-- New task form -->
+          <form id="task-form" class="task-form card" hidden>
+            <h1>New project task</h1>
+            <p class="muted">The assistant works in a private copy of your folder. Your real files only change when you press <strong>Apply changes</strong>.</p>
+            <label for="tf-folder">Project folder</label>
+            <input id="tf-folder" name="folder" required dir="ltr" spellcheck="false"
+                   placeholder="/home/you/projects/my-app   or   C:\Users\you\my-app">
+            <p class="field-help">Type the <strong>full path</strong> of a folder on this computer (not a file, not your home folder).</p>
+            <label for="tf-test">Test command <span class="muted">(optional)</span></label>
+            <input id="tf-test" name="test_cmd" dir="ltr" spellcheck="false" placeholder="python -m pytest -q">
+            <p class="field-help">Runs inside the copy to check the work. It is the only command that runs without asking you.</p>
+            <label for="tf-title">Title <span class="muted">(optional)</span></label>
+            <input id="tf-title" name="title" dir="auto">
+            <label for="tf-instruction">What should be done?</label>
+            <textarea id="tf-instruction" name="instruction" rows="5" dir="auto" required
+                      placeholder="e.g. The mean() function returns wrong results. Fix it and make the tests pass."></textarea>
+            <p id="tf-error" class="form-error" role="alert" hidden></p>
+            <div class="row-end"><button type="submit" class="btn btn-primary" id="tf-submit">Start task</button></div>
+          </form>
+
+          <!-- Task conversation -->
+          <div id="task-chat" class="task-chat" hidden>
+            <div class="task-head">
+              <div class="task-head-text">
+                <h1 id="task-title" dir="auto"></h1>
+                <p id="task-folder" class="muted small mono" dir="ltr"></p>
+              </div>
+              <button type="button" id="ws-reopen" class="btn btn-ghost" hidden>Show Live Workspace</button>
+            </div>
+            <div id="task-messages" class="messages task-messages" aria-live="polite"></div>
+            <form id="followup" class="composer" hidden>
+              <textarea id="followup-input" rows="1" dir="auto" placeholder="Ask for a change or a follow-up…" aria-label="Follow-up instruction"></textarea>
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+            <p id="followup-busy" class="muted small center" hidden>The task is running. You can send a follow-up when it stops.</p>
+          </div>
+
+          <div id="task-empty" class="welcome" hidden>
+            <h1>Project mode</h1>
+            <p>Pick a task on the left or start a new one.</p>
+          </div>
+        </div>
+
+        <!-- Live Workspace -->
+        <section id="workspace" class="workspace" aria-label="Live Workspace" hidden>
+          <header class="ws-head">
+            <h2>Live Workspace</h2>
+            <span id="ws-status" class="badge" data-status="">–</span>
+            <span class="spacer"></span>
+            <button type="button" id="ws-close" class="icon-btn" aria-label="Hide Live Workspace (the task keeps running)" title="Hide (the task keeps running)">✕</button>
+          </header>
+
+          <div id="ws-approval" class="approval" role="alert" hidden>
+            <div class="approval-title">Waiting for your approval</div>
+            <pre id="ws-approval-text" class="approval-text mono" dir="ltr"></pre>
+            <div class="approval-actions">
+              <button type="button" id="ws-approve" class="btn btn-primary">Approve</button>
+              <button type="button" id="ws-deny" class="btn">Deny</button>
+            </div>
+          </div>
+
+          <div class="ws-controls">
+            <button type="button" id="ws-stop" class="btn btn-danger btn-sm">Stop</button>
+            <button type="button" id="ws-resume" class="btn btn-sm">Resume</button>
+            <button type="button" id="ws-apply" class="btn btn-primary btn-sm">Apply changes to folder</button>
+            <span class="spacer"></span>
+            <button type="button" id="ws-delete" class="btn btn-ghost btn-sm">Delete task</button>
+          </div>
+
+          <div class="ws-progress">
+            <ol id="ws-stepper" class="stepper" aria-label="Stages"></ol>
+            <ol id="ws-plan" class="plan-steps" aria-label="Plan steps"></ol>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Workspace views">
+            <button type="button" role="tab" id="tab-activity" aria-selected="true" aria-controls="panel-activity">Activity</button>
+            <button type="button" role="tab" id="tab-changes" aria-selected="false" aria-controls="panel-changes">Changes</button>
+            <button type="button" role="tab" id="tab-terminal" aria-selected="false" aria-controls="panel-terminal">Terminal <span id="term-live" class="live-dot" hidden></span></button>
+          </div>
+
+          <div id="panel-activity" class="tab-panel" role="tabpanel" aria-labelledby="tab-activity">
+            <ol id="feed" class="feed"></ol>
+          </div>
+          <div id="panel-changes" class="tab-panel" role="tabpanel" aria-labelledby="tab-changes" hidden>
+            <div class="changes">
+              <ul id="change-list" class="change-list" aria-label="Changed files"></ul>
+              <div class="diff-wrap">
+                <div id="diff-title" class="diff-title muted small"></div>
+                <div id="diff-view" class="diff-view"><p class="muted pad">Select a file to see its changes.</p></div>
+              </div>
+            </div>
+          </div>
+          <div id="panel-terminal" class="tab-panel" role="tabpanel" aria-labelledby="tab-terminal" hidden>
+            <div id="terminal" class="terminal" tabindex="0" aria-label="Terminal output"><p class="muted pad">No commands yet.</p></div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================== Settings -->
+  <dialog id="settings-dialog" class="dialog wide" aria-labelledby="settings-title">
+    <form id="settings-form" method="dialog">
+      <h2 id="settings-title">Settings</h2>
+      <div class="form-grid">
+        <label for="set-name">Assistant name</label>
+        <input id="set-name" maxlength="60" dir="auto">
+
+        <label for="set-model">Model</label>
+        <div>
+          <select id="set-model"></select>
+          <p id="set-model-info" class="field-help"></p>
+        </div>
+
+        <span class="label">System prompt</span>
+        <div role="radiogroup" aria-label="System prompt" class="radios">
+          <label><input type="radio" name="spm" value="revised"> Revised (recommended)</label>
+          <label><input type="radio" name="spm" value="model_default"> Model default (none)</label>
+          <label><input type="radio" name="spm" value="custom"> Custom</label>
+        </div>
+
+        <span class="label" id="spm-extra-label"></span>
+        <div>
+          <textarea id="set-custom-prompt" rows="6" dir="auto" aria-label="Custom system prompt" hidden></textarea>
+          <details id="revised-wrap">
+            <summary>Preview the revised prompt</summary>
+            <textarea id="revised-preview" rows="8" readonly dir="ltr" aria-label="Revised prompt (read only)"></textarea>
+          </details>
+        </div>
+
+        <label for="set-instructions">Custom instructions</label>
+        <textarea id="set-instructions" rows="3" dir="auto" placeholder="Anything the assistant should always keep in mind."></textarea>
+
+        <span class="label">Generation</span>
+        <div class="gen-row">
+          <label class="inline"><input type="checkbox" id="set-thinking"> Thinking</label>
+          <label class="inline">Temperature <input id="set-temp" type="number" min="0" max="2" step="0.05" placeholder="model default"></label>
+          <label class="inline">Max tokens <input id="set-max" type="number" min="16" max="32768" step="1"></label>
+        </div>
+      </div>
+      <p id="settings-error" class="form-error" role="alert" hidden></p>
+      <div class="row-end">
+        <button type="button" class="btn" id="settings-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="settings-save" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================== Confirm -->
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <div id="confirm-body"></div>
+      <div class="row-end">
+        <button type="button" class="btn" id="confirm-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="confirm-ok" value="ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>
