@@ -54,7 +54,7 @@ export class MentisChat {
     this.engine = mock ? new MockEngine() : new WebLLMEngine();
     this.history = []; this.busy = false; this.loaded = false; this.support = null;
     this.render(panelOpen);
-    this.checkDevice();
+    this.deviceReady = this.checkDevice();
   }
 
   t(k, ...a) { const v = T[this.lang][k]; return typeof v === "function" ? v(...a) : v; }
@@ -86,9 +86,9 @@ export class MentisChat {
     const $ = (s) => this.root.querySelector(s);
     this.el = { log: $(".m-log"), form: $(".m-form"), input: $("textarea"), send: $(".m-send"), stop: $(".m-stop"), panel: $(".m-panel"), sources: $(".m-sources"), events: $(".m-events") };
     $(".m-toggle").onclick = (e) => { this.el.panel.hidden = !this.el.panel.hidden; e.target.setAttribute("aria-expanded", !this.el.panel.hidden); };
-    $(".m-lang").onclick = () => { this.lang = this.lang === "ar" ? "en" : "ar"; const msgs = this.el.log.innerHTML; this.render(!this.el.panel.hidden); this.el.log.innerHTML = msgs; this.greetCard = this.el.log.querySelector(".m-greet"); this.el.log.querySelector(".m-loadbox")?.remove(); this.el.log.querySelector(".m-unsupported")?.remove(); this.applySupport(); };
+    $(".m-lang").onclick = () => { if (this.busy || this.loading) return; this.lang = this.lang === "ar" ? "en" : "ar"; const msgs = this.el.log.innerHTML; this.render(!this.el.panel.hidden); this.el.log.innerHTML = msgs; this.greetCard = this.el.log.querySelector(".m-greet"); this.el.log.querySelector(".m-loadbox")?.remove(); this.el.log.querySelector(".m-unsupported")?.remove(); this.applySupport(); };
     this.el.form.onsubmit = (e) => { e.preventDefault(); this.ask(this.el.input.value); };
-    this.el.input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this.ask(this.el.input.value); } };
+    this.el.input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.ask(this.el.input.value); } };
     this.el.input.oninput = () => { this.el.input.dir = detectLang(this.el.input.value) === "ar" ? "rtl" : "auto"; };
     this.el.stop.onclick = () => { this.engine.stop(); this.event("Stop requested"); };
     if (!this.el.log.children.length) this.greet();
@@ -172,7 +172,7 @@ export class MentisChat {
         this.step(phase, "error", `${this.t("error")}: ${String(e.message || e).slice(0, 80)}`);
         this.event(`Model failed to load: ${e.message || e}`, "warn");
         this.addMsg("bot", `<p class="m-err">${esc(this.t("error"))}: ${esc(e.message || e)}</p><p>${this.t("fallback")}</p>`);
-        this.support = { ...this.support, ok: false, reason: e.message || "load failed" };
+        this.applySupport();
         return false;
       } finally { this.loading = null; }
     })();
@@ -213,6 +213,7 @@ export class MentisChat {
     this.showSources(hits);
     this.event(`Retrieved ${hits.length} FAQ entr${hits.length === 1 ? "y" : "ies"}${hits.length ? `: ${hits.map((x) => `"${x.faq.q.slice(0, 40)}"`).join(", ")}` : ""}`);
     try {
+      await this.deviceReady;
       if (!this.support?.ok) return this.answerWithoutAI(hits, qlang);
       if (!(await this.loadModel())) return this.answerWithoutAI(hits, qlang);
       await this.generate(text, hits, qlang);
@@ -221,6 +222,7 @@ export class MentisChat {
 
   // Headless single-turn answer used by the Builder's test run (no chat history, nothing rendered).
   async answerFor(question) {
+    await this.deviceReady;
     const qlang = detectLang(question);
     const hits = this.index.search(question, { k: 4, lang: qlang });
     if (!this.support?.ok || !(await this.loadModel())) return { text: "", hits, noModel: true };
@@ -248,7 +250,7 @@ export class MentisChat {
     bot.dir = qlang === "ar" ? "rtl" : "ltr";
     const bubble = bot.querySelector(".m-bubble");
     this.el.send.hidden = true; this.el.stop.hidden = false;
-    const t0 = performance.now(); let first = null, out = "", ntok = 0, usage = null;
+    const t0 = performance.now(); let first = null, out = "", ntok = 0, usage = null, error = null;
     this.step("streaming", "active", "…");
     this.event("Generating answer");
     try {
@@ -263,7 +265,7 @@ export class MentisChat {
       }
     } catch (e) {
       this.event(`Generation error: ${e.message || e}`, "warn");
-      out += `\n(${this.t("error")}: ${e.message || e})`;
+      error = `${this.t("error")}: ${e.message || e}`;
     }
     const total = (performance.now() - t0) / 1000;
     const stopped = this.engine.stopped || false;
@@ -273,6 +275,11 @@ export class MentisChat {
     this.event(`Done: ${toks} tokens in ${total.toFixed(1)} s${stopped ? " (stopped)" : ""}`);
     const cited = new Set([...out.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= hits.length));
     bubble.innerHTML = renderAnswer(out || this.t("stopped"), hits) + this.sourceList(hits, cited);
-    this.history.push({ role: "user", content: text }, { role: "assistant", content: out });
+    if (error) {
+      this.step("streaming", "error", this.t("error"));
+      bubble.append(h("p", { class: "m-err" }, esc(error)));
+    } else if (out && !stopped) {
+      this.history.push({ role: "user", content: text }, { role: "assistant", content: out });
+    }
   }
 }
