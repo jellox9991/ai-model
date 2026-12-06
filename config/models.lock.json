@@ -1,0 +1,52 @@
+{
+  "_comment": "Pinned model versions. Ollama pulls by TAG (e.g. qwen3:8b) and a tag can be re-pointed upstream to new weights. 'digest' is the Ollama manifest digest that was evaluated; scripts/fetch_model.py compares the installed model against it and fails loudly on drift. It cannot download an old digest. digest/recorded_at/details are null until recorded on the target PC with: python scripts/fetch_model.py <tag> --record  (or python scripts/record_model.py <tag>). Sizes are approximate download sizes. License facts must be re-verified on the model card before commercial use or redistribution.",
+  "schema_version": 1,
+  "lock_created": "2026-12-06",
+  "models": {
+    "qwen3:8b": {
+      "role": "primary",
+      "ollama_tag": "qwen3:8b",
+      "digest": null,
+      "recorded_at": null,
+      "quantization": "Q4_K_M",
+      "params": "8.2B",
+      "approx_size_gb": 5.2,
+      "size_bytes": null,
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen3-8B",
+      "base_model_hf": "Qwen/Qwen3-8B",
+      "details": null,
+      "previous_digests": []
+    },
+    "qwen3:14b": {
+      "role": "alternate",
+      "ollama_tag": "qwen3:14b",
+      "digest": null,
+      "recorded_at": null,
+      "quantization": "Q4_K_M",
+      "params": "14.8B",
+      "approx_size_gb": 9.3,
+      "size_bytes": null,
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen3-14B",
+      "base_model_hf": "Qwen/Qwen3-14B",
+      "details": null,
+      "previous_digests": []
+    },
+    "mistral-nemo:12b": {
+      "role": "alternate",
+      "ollama_tag": "mistral-nemo:12b",
+      "digest": null,
+      "recorded_at": null,
+      "quantization": "Q4_0",
+      "params": "12.2B",
+      "approx_size_gb": 7.1,
+      "size_bytes": null,
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/mistralai/Mistral-Nemo-Instruct-2407",
+      "base_model_hf": "mistralai/Mistral-Nemo-Instruct-2407",
+      "details": null,
+      "previous_digests": []
+    }
+  }
+}

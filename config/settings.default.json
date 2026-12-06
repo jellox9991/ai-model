@@ -1,0 +1,28 @@
+{
+  "_comment": "Defaults. Changes made in the Settings dialog are saved to data/settings.json, which overrides this file.",
+  "assistant_name": "My AI",
+  "model": "qwen3:8b",
+  "system_prompt_mode": "revised",
+  "system_prompt_custom": "",
+  "custom_instructions": "",
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "keep_alive": "30m"
+  },
+  "llama_cpp": {
+    "n_gpu_layers": -1,
+    "n_threads": null,
+    "flash_attn": true,
+    "lora_path": null
+  },
+  "generation": {
+    "max_tokens": 2048,
+    "temperature": null,
+    "thinking": false,
+    "seed": null
+  },
+  "documents": {
+    "max_context_chars": 24000,
+    "top_k": 6
+  }
+}

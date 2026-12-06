@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+models/
+*.gguf
+*.safetensors
+finetune/out/
+finetune/data/approved/*.jsonl
+!finetune/data/approved/.gitkeep
+eval/results/raw/
+.pytest_cache/

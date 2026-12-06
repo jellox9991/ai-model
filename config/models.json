@@ -1,0 +1,63 @@
+{
+  "_comment": "Model registry. To change or upgrade the model, add an entry and pick it in Settings (or set \"model\" in data/settings.json). The interface never needs rebuilding. For Ollama models, 'ollama_tag' is what gets pulled; 'digest' is recorded by scripts/record_model.py so results can be reproduced with the exact weights.",
+  "models": {
+    "qwen3:8b": {
+      "label": "Qwen3 8B (Q4_K_M, Ollama)",
+      "backend": "ollama",
+      "ollama_tag": "qwen3:8b",
+      "family": "Qwen3",
+      "params": "8.2B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "approx_size_gb": 5.2,
+      "num_ctx": 16384,
+      "supports_thinking": true,
+      "base_model_hf": "Qwen/Qwen3-8B",
+      "digest": null,
+      "sampling": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05}
+    },
+    "gemma3:12b": {
+      "label": "Gemma 3 12B (Q4_K_M, Ollama) - second candidate",
+      "backend": "ollama",
+      "ollama_tag": "gemma3:12b",
+      "family": "Gemma 3",
+      "params": "12B",
+      "quantization": "Q4_K_M",
+      "license": "Gemma Terms of Use",
+      "approx_size_gb": 8.1,
+      "num_ctx": 16384,
+      "supports_thinking": false,
+      "base_model_hf": "google/gemma-3-12b-it",
+      "digest": null,
+      "sampling": {"temperature": 0.7, "top_p": 0.95, "top_k": 64, "repeat_penalty": 1.0}
+    },
+    "llama3.1:8b": {
+      "label": "Llama 3.1 8B Instruct (Q4_K_M, Ollama) - alternative",
+      "backend": "ollama",
+      "ollama_tag": "llama3.1:8b",
+      "family": "Llama 3.1",
+      "params": "8B",
+      "quantization": "Q4_K_M",
+      "license": "Llama 3.1 Community License",
+      "approx_size_gb": 4.9,
+      "num_ctx": 16384,
+      "supports_thinking": false,
+      "base_model_hf": "meta-llama/Llama-3.1-8B-Instruct",
+      "digest": null,
+      "sampling": {"temperature": 0.6, "top_p": 0.9, "top_k": 40, "repeat_penalty": 1.05}
+    },
+    "local-gguf": {
+      "label": "Any GGUF file via llama.cpp (no Ollama)",
+      "backend": "llama_cpp",
+      "path": "models/model.gguf",
+      "license": "see model card",
+      "n_ctx": 16384,
+      "sampling": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "repeat_penalty": 1.05}
+    },
+    "mock": {
+      "label": "Mock model (no AI; for interface tests only)",
+      "backend": "mock",
+      "license": "n/a"
+    }
+  }
+}
