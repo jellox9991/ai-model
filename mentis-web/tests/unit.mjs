@@ -1,5 +1,6 @@
 // Unit tests for retrieval, knowledge compilation, publish links and answer checks. Run: node tests/unit.mjs
 import assert from "node:assert/strict";
+import { MentisChat } from "../src/chat-ui.js";
 import { FaqIndex, normalize } from "../src/retrieval.js";
 import { compileKnowledge, knowledgeText } from "../src/knowledge.js";
 import { encodeConfig, decodeConfig } from "../src/share.js";
@@ -92,5 +93,31 @@ await t("studio: notebook embeds data and config targets the behavior", () => {
   const src = nb.cells.map((c) => c.source.join("")).join("\n");
   assert.equal(nb.nbformat, 4); assert.match(src, /BASE = "Qwen\/Qwen2.5-1.5B-Instruct"/); assert.match(src, /Distinct question 0/); assert.match(src, /mlc_llm convert_weight/);
   assert.match(configYaml(d), /target_behavior: "answer-first"/);
+});
+await t("research: direct uses one pass, review replaces draft, Stop restores draft", async () => {
+  async function run(enabled, stop) {
+    let calls = 0;
+    const bubble = {};
+    const engine = {
+      stopped: false,
+      async *stream(messages) {
+        calls++;
+        if (calls === 2) assert.equal(messages.at(-2).content, "Draft");
+        yield { type: "token", text: calls === 1 ? "Draft" : "Revised answer" };
+        if (calls === 2 && stop) this.stopped = true;
+      },
+    };
+    const chat = {
+      config: {}, research: () => enabled, history: [], engine,
+      addMsg: () => ({ querySelector: () => bubble }),
+      el: { send: {}, stop: {}, log: {} },
+      step() {}, event() {}, sourceList: () => "",
+    };
+    await MentisChat.prototype.generate.call(chat, "Question", [], "en");
+    return { calls, text: bubble.innerHTML, turns: chat.history.length };
+  }
+  assert.deepEqual(await run(false, false), { calls: 1, text: "Draft", turns: 2 });
+  assert.deepEqual(await run(true, false), { calls: 2, text: "Revised answer", turns: 2 });
+  assert.deepEqual(await run(true, true), { calls: 2, text: "Draft", turns: 0 });
 });
 console.log(`\n${n} passed`);
