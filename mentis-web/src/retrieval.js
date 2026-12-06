@@ -33,6 +33,7 @@ export function detectLang(text) {
 export class FaqIndex {
   constructor(faqs) {
     this.faqs = faqs;
+    this.questions = faqs.map((f) => new Set(tokenize(f.q)));
     this.docs = faqs.map((f) => tokenize(`${f.q} ${f.q} ${f.a}`)); // question counted twice
     this.N = this.docs.length;
     this.avgdl = this.docs.reduce((s, d) => s + d.length, 0) / (this.N || 1) || 1;
@@ -41,8 +42,8 @@ export class FaqIndex {
   }
 
   search(query, { k = 4, lang = null, minScore = 0.5 } = {}) {
-    const q = tokenize(query);
-    if (!q.length || !this.N) return [];
+    const q = new Set(tokenize(query));
+    if (!q.size || !this.N) return [];
     const k1 = 1.5, b = 0.75;
     const scored = this.docs.map((d, i) => {
       const tf = new Map();
@@ -54,6 +55,7 @@ export class FaqIndex {
         const df = this.df.get(term);
         const idf = Math.log(1 + (this.N - df + 0.5) / (df + 0.5));
         s += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + (b * d.length) / this.avgdl));
+        if (this.questions[i].has(term)) s += 3 * idf; // favor matching FAQ titles over incidental mentions
       }
       const f = this.faqs[i];
       if (s > 0 && lang && f.lang && f.lang === lang) s *= 1.15; // prefer entries in the visitor's language
