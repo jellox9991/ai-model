@@ -217,8 +217,14 @@ def encode(row):
     prompt, full = tmpl(msgs[:-1], True), tmpl(msgs, False)
     assert full.startswith(prompt), "chat template is not prefix-stable"
     p = tok(prompt, add_special_tokens=False)["input_ids"]
-    f = tok(full, add_special_tokens=False)["input_ids"][:MAX_LEN]
-    return {"input_ids": f, "labels": ([-100] * len(p) + f[len(p):])[:MAX_LEN]}   # loss only on the answer
+    f = tok(full, add_special_tokens=False)["input_ids"]
+    if f[:len(p)] != p:
+        raise ValueError(f"Training row {row['id']}: prompt tokens are not a prefix of the full chat")
+    if len(f) <= len(p):
+        raise ValueError(f"Training row {row['id']}: no answer tokens to train on")
+    if len(f) > MAX_LEN:
+        raise ValueError(f"Training row {row['id']}: {len(f)} tokens exceeds the {MAX_LEN}-token limit; shorten this example")
+    return {"input_ids": f, "labels": [-100] * len(p) + f[len(p):]}   # loss only on the answer
 
 data = [encode(r) for r in TRAIN]
 
