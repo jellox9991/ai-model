@@ -11,6 +11,11 @@ export const BEHAVIOR = `How to answer:
 
 export const CHAT_INSTRUCTIONS = "You are Mentis, a helpful general-purpose assistant running privately in the user's browser.";
 
+const ADVANCED_REASONING = `For advanced questions, match the method to the task:
+- Business analysis: state the decision and key assumptions, quantify tradeoffs with units and time periods, test a downside case, and give a recommendation tied to the evidence.
+- Research: distinguish evidence, interpretation, and speculation. Assess the study design, confounders, and limits on generalization. Cite only sources you can substantiate. Suggest a test that could disprove the main claim.
+- Mathematics and computer science: define terms and assumptions, show the critical derivation, and check edge cases. For a reduction, state its direction and why it preserves the answer. For an open problem such as P versus NP, distinguish established results from conjectures and identify any missing proof step. Never claim a breakthrough without a complete proof.`;
+
 export const SCOPES = {
   general: "General assistant (no website content)",
   content_first: "Use my content first, general knowledge for general questions",
@@ -29,7 +34,7 @@ export function buildSystemPrompt(config, hits) {
   const contact = config.site?.contact ? ` (${config.site.contact})` : "";
   const intro = (config.assistant?.instructions || CHAT_INSTRUCTIONS).trim();
   const today = new Date().toISOString().slice(0, 10);
-  if (scope === "general") return `${intro}\n\n${BEHAVIOR}\n\nToday's date: ${today}.`;
+  if (scope === "general") return `${intro}\n\n${BEHAVIOR}\n\n${ADVANCED_REASONING}\n\nToday's date: ${today}.`;
   const entries = hits.map((x, i) => `[${i + 1}] ${x.faq.q}\n${x.faq.a}`).join("\n\n");
   const rules = scope === "strict"
     ? `- Answer only from the entries below. If they do not contain the answer, say so in one sentence and suggest contacting ${site}${contact}.`
