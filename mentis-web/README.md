@@ -1,61 +1,72 @@
-# Mentis Website AI
+# Mentis
 
-Mentis is a FAQ assistant you embed in a website. The language model runs **in the visitor's browser** through WebGPU, using [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89. That means no AI server, no API key and no Claude or other hosted-AI calls. It is a static site deployed to GitHub Pages.
+**Build your own AI. Put it on your website.**
 
-## Pages
+Mentis is an AI platform that runs open-weight models in the browser through WebGPU, using [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89. Anyone can chat with a model, build their own assistant and embed it on a website, with no API key, no AI server and no Claude or other hosted-AI calls. It's a static site, deployed to GitHub Pages.
 
-| Path | What it is |
-|---|---|
-| `/` | Landing page with a live demo |
-| `/admin.html` | Owner dashboard: paste FAQs, set instructions and greetings, pick a model, preview answers, download the config, copy embed snippets |
-| `/widget.html?config=<name>` | The chat. It loads only `configs/<name>.json`, and names are limited to `[a-z0-9-]` |
-| `/embed.js` | One-line embed. Adds a floating button that opens the widget in an iframe |
-| `/test-embed/` | A separate demo page that embeds the widget with the script tag |
-| `/sample-site/` | Demo source pages that the FAQ answers link to |
+Its promise is **direct answers, and useful help when the question is incomplete.**
+
+## One workspace, three tools
+
+| Tool | Status | Page |
+|---|---|---|
+| **Mentis Chat**: general questions in English or Arabic | Available | `chat.html` |
+| **Mentis Builder**: model, name, instructions, pages and FAQs, test, publish | Available | `builder.html` (`admin.html` redirects here) |
+| **Model Studio**: fine-tune, compare with the original, export the adapter | Coming next | `studio.html`, plan only. Training scripts are in `../finetune/` |
+
+The first-release flow is: open Mentis → chat → create an assistant → test it → copy the embed.
+
+## Answer behavior
+
+Every assistant's system prompt (`src/prompts.js`) carries the same rules:
+- Lead with the answer.
+- Don't refuse ordinary questions.
+- When a request is ambiguous, state the assumption and answer.
+- When details are missing, give the useful part, then ask one focused question.
+- Say plainly when unsure.
+- Never invent facts, numbers, contact details, sources or actions.
+- Reply in the user's language.
+
+Website assistants also have an **answer scope**:
+- `general`: no website content.
+- `content_first` (the default for new assistants): uses the site content first and general knowledge for general questions. Business specifics such as prices, contacts, dates and policies must come from the content.
+- `strict`: answers only from the content.
+
+The Builder's **Test** step (`src/checks.js`) checks both failure modes on the same run:
+- **Unnecessary refusals:** a refusal, or a brush-off like "I don't have that information", on a question the assistant should answer, such as unit conversions or "what can you help with".
+- **Made-up specifics:** prices, percentages, phone numbers, emails, links, years or durations in the answer that aren't in the content.
+
+The test set is built from the assistant itself: three of its own FAQ questions, two ordinary questions, and one or two questions whose answers aren't in the content. You can add your own questions.
+
+## Publishing
+
+**Builder embed:** the assistant config is gzip-compressed into the widget URL fragment (`widget.html#a=…`).
+- It works immediately, with no account and no server. The fragment is never sent to the web server.
+- Anyone viewing the page source can read the content, like the rest of the site.
+
+```html
+<script src="https://jellox9991.github.io/ai-model/embed.js" data-assistant="1H4sI…" async></script>
+```
+
+**Hosted file:** commit the downloaded JSON to `public/configs/<name>.json` and embed with `data-config="<name>"`. The widget only accepts names made of `[a-z0-9-]`, so an embed can't load arbitrary content.
+
+The samples (`store-sample`, `portfolio-sample`, `base-design`) are written as editable `knowledge` (FAQs plus documents), and `build.mjs` compiles them into retrievable entries. All three samples use made-up demo content.
 
 ## Model
 
-- **Default:** `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` (Apache-2.0). WebLLM lists it at about 1.6 GB of GPU memory.
-- **No `shader-f16` support:** devices without it automatically get the `q4f32_1` build.
-- **Other options in the dashboard:** Qwen2.5 0.5B (lighter) and Qwen2.5 3B. The 3B model uses the Qwen Research License, which is non-commercial.
-- **Where the files come from:** WebLLM's default hosts, the model weights from `huggingface.co/mlc-ai` and the WebGPU kernels from `raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs`.
-- **Caching:** after the first download the browser caches the files. In an iframe on another site, browsers partition that cache per embedding site, so each site you embed on downloads the model once.
-
-## How an answer is made
-
-1. **Retrieval in the browser:** BM25 search with Arabic normalization (diacritics, alef forms, ta marbuta, the al- prefix, Arabic-Indic digits) picks the top 4 FAQ entries.
-2. **Prompt:** the system prompt holds the owner's instructions plus rules: answer only from the entries, reply in the visitor's language, cite as [n], and never invent prices or dates.
-3. **Generation:** WebLLM runs in a Web Worker and streams the answer. Each [n] becomes a link to that entry's source page.
-4. **Activity panel:** shows the device check, model download %, loading, the sources used with their scores, and tokens and tok/s, with a timestamped log.
-5. **No WebGPU:** the visitor gets an explanation plus the closest FAQ answers as plain text, without AI.
-
-## Publish a site's FAQs
-
-1. Open `/admin.html`, edit, and click **Preview answers**.
-2. Click **Download config JSON** and commit it as `mentis-web/public/configs/<name>.json`.
-3. The workflow `.github/workflows/mentis-pages.yml` rebuilds and deploys.
-4. Embed it:
-
-```html
-<script src="https://jellox9991.github.io/ai-model/embed.js" data-config="base-design" async></script>
-```
-
-Embed options are `data-lang="en|ar"`, `data-position="left"`, `data-open="true"` and `data-panel="false"`. For an inline iframe instead:
-
-```html
-<iframe src="https://jellox9991.github.io/ai-model/widget.html?config=base-design" title="Mentis" style="width:400px;height:640px;border:0" loading="lazy"></iframe>
-```
+- **Default:** `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` (Apache-2.0). WebLLM lists it at about 1.6 GB of GPU memory, and devices without `shader-f16` get the `q4f32_1` build.
+- **Other options:** Qwen2.5 0.5B, and Qwen2.5 3B, which uses the Qwen Research License (non-commercial).
+- **First visit:** the browser downloads the weights from `huggingface.co/mlc-ai` and caches them. Inside an iframe the cache is partitioned per embedding site.
+- **No WebGPU:** visitors get an explanation, and assistants with content show the closest matching entries without AI.
 
 ## Develop
 
 ```bash
 npm ci && npm run build && npm run serve   # http://localhost:8080
-npm test                                   # Playwright checks (needs the playwright package + Chromium)
+node tests/unit.mjs                        # retrieval, knowledge, publish links, answer checks
+npm test                                   # Playwright: full flow incl. a cross-origin embed and mobile
 ```
 
-To exercise the full UI without a GPU, add `?mock=1` to `widget.html` or `admin.html`. A deterministic stand-in then fakes the download and streams the top FAQ answer, prefixed `[mock]`. The automated tests use this mode. It never runs unless the URL asks for it.
+Adding `?mock=1` to `chat.html`, `builder.html` or `widget.html` swaps in a deterministic stand-in model, so the UI flow runs without a GPU. Its answers are prefixed with `[mock]`.
 
-## Notes
-
-- The Base Design FAQs are **sample content** for the demo, not official company information. Replace them with real FAQs.
-- GitHub Pages serves static files only and is not meant for running a commercial SaaS. Move to other hosting if Mentis becomes a paid product.
+GitHub Pages serves static files only and isn't meant for commercial SaaS. Move Mentis to other hosting if it becomes a paid product.

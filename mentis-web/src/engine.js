@@ -80,10 +80,16 @@ export class MockEngine {
   async *stream(messages) {
     this.stopped = false;
     const ctx = messages[0].content;
-    const m = ctx.match(/\[1\][^\n]*\nA: ([\s\S]*?)(?:\n\[2\]|\n\n|$)/);
     const user = messages[messages.length - 1].content;
-    const ar = /[؀-ۿ]/.test(user);
-    const text = m ? `[mock] ${m[1].trim()} [1]` : (ar ? "[mock] لا تغطي الأسئلة الشائعة هذا السؤال." : "[mock] The FAQ doesn't cover that.");
+    const ar = /[\u0600-\u06FF]/.test(user);
+    let text;
+    if (!ctx.includes("\nEntries:\n")) {
+      text = ar ? `[mock] إجابة مباشرة عن: ${user}` : `[mock] Direct answer to: ${user}`;
+    } else {
+      const entries = ctx.split("\nEntries:\n")[1];
+      const m = entries.match(/^\[1\] [^\n]*\n([\s\S]*?)(?:\n\n\[2\]|$)/);
+      text = m ? `[mock] ${m[1].trim()} [1]` : (ar ? "[mock] لا تتوفر لدي هذه المعلومة. يرجى التواصل معنا." : "[mock] I don't have that information. Please contact us.");
+    }
     let n = 0;
     for (const w of text.split(/(\s+)/)) {
       if (this.stopped) return;

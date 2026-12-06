@@ -1,14 +1,17 @@
 /* Mentis Website AI embed. Usage:
-   <script src="https://<user>.github.io/<repo>/embed.js" data-config="base-design" async></script>
+   <script src="https://<user>.github.io/<repo>/embed.js" data-assistant="1H4sI..." async></script>   (from the Builder)
+   <script src="https://<user>.github.io/<repo>/embed.js" data-config="base-design" async></script>   (hosted config file)
    Optional: data-lang="en|ar", data-position="right|left", data-open="true", data-panel="false" */
 (function () {
   var s = document.currentScript || document.querySelector('script[src*="embed.js"][data-config]');
   if (!s || window.__mentisEmbedded) return;
   window.__mentisEmbedded = true;
-  var cfg = (s.getAttribute("data-config") || "base-design").toLowerCase();
-  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(cfg)) { console.warn("Mentis: invalid data-config"); return; }
+  var token = s.getAttribute("data-assistant");          // published assistant (config travels in the URL fragment)
+  var cfg = (s.getAttribute("data-config") || "base-design").toLowerCase();  // or a hosted file in configs/
+  if (token && !/^1[A-Za-z0-9_-]+$/.test(token)) { console.warn("Mentis: invalid data-assistant"); return; }
+  if (!token && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(cfg)) { console.warn("Mentis: invalid data-config"); return; }
   var base = new URL(".", s.src).href;
-  var q = "config=" + encodeURIComponent(cfg);
+  var q = token ? "embed=1" : "config=" + encodeURIComponent(cfg);
   var lang = s.getAttribute("data-lang"); if (lang === "en" || lang === "ar") q += "&lang=" + lang;
   if (s.getAttribute("data-panel") === "false") q += "&panel=0";
   var left = s.getAttribute("data-position") === "left";
@@ -26,7 +29,7 @@
   function open() {
     if (!frame) {
       frame = document.createElement("iframe");
-      frame.src = base + "widget.html?" + q;
+      frame.src = base + "widget.html?" + q + (token ? "#a=" + token : "");
       frame.title = "Website assistant";
       frame.setAttribute("allow", "clipboard-write");
       frame.style.cssText = "position:fixed;bottom:92px;" + side + ":20px;z-index:2147483000;width:min(420px,calc(100vw - 40px));height:min(680px,calc(100vh - 120px));" +

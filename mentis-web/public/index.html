@@ -1,28 +1,47 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis Website AI — on-device FAQ assistant</title><link rel="stylesheet" href="styles.css"></head>
+<title>Mentis — Build your own AI. Put it on your website.</title>
+<meta name="description" content="Chat with an open-weight AI, build your own assistant, and embed it on your website. The model runs in your visitors' browsers: no API key, no AI server.">
+<link rel="stylesheet" href="styles.css"></head>
 <body>
-<nav class="nav"><a class="brand" href="./">Mentis</a><a href="admin.html">Dashboard</a><a href="test-embed/">Embed test page</a><a href="sample-site/">Sample source pages</a></nav>
+<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html">Chat</a><a href="builder.html">Builder</a><a href="studio.html">Model Studio</a></nav>
 <main class="page">
-  <section class="hero"><h1>Website AI that runs on your visitor's device</h1>
-  <p>Mentis answers questions from the FAQ you publish. The model runs in the visitor's browser through WebGPU, so there is no AI server and no API key. Answers link back to your source pages. English and Arabic.</p></section>
-  <div class="grid2">
-    <div class="card">
-      <h2 style="margin-top:0">How it works</h2>
-      <ol class="hint" style="font-size:14px;line-height:1.7;color:#334155">
-        <li>The visitor asks a question. Mentis finds the closest FAQ entries in the browser.</li>
-        <li>On first use the browser downloads a small open-weight model (Qwen2.5 1.5B, Apache-2.0) and caches it.</li>
-        <li>The model writes a short answer from those entries only, citing them like [1].</li>
-        <li>The Activity panel shows the download, loading, sources used and streaming speed.</li>
-      </ol>
-      <p class="hint">Needs a browser with WebGPU, such as recent desktop Chrome or Edge, and roughly 2 GB of free GPU memory. Without WebGPU, Mentis still shows the closest FAQ answers without AI.</p>
-      <h3>Add it to your site</h3>
-      <pre id="snippet"></pre>
-      <p><a class="btn" href="admin.html">Open the dashboard</a> <a class="btn ghost" href="test-embed/">See it embedded</a></p>
-      <p class="hint">Demo content: the Base Design FAQs here are samples about villa quantity takeoffs, not official company information.</p>
+  <section class="hero">
+    <h1>Build your own AI.<br> Put it on your website.</h1>
+    <p class="lead">Mentis runs open-weight models directly in the browser. Chat with one, turn it into your own assistant, and publish it with a single snippet. No API key, no AI server, no per-message fees.</p>
+    <p class="promise">Direct answers. Useful help when the question is incomplete.</p>
+    <p><a class="btn" href="builder.html?template=blank">Create an assistant</a> <a class="btn ghost" href="chat.html">Try Mentis Chat</a></p>
+  </section>
+
+  <section class="tools">
+    <a class="card tool" href="chat.html"><span class="pill">Available</span><h2>Mentis Chat</h2><p>Ask general questions in English or Arabic. Get direct answers, useful partial answers when information is missing, and plain statements when the AI is unsure.</p><span class="more">Open chat →</span></a>
+    <a class="card tool" href="builder.html"><span class="pill">Available</span><h2>Mentis Builder</h2><p>Pick an open-weight model, name your assistant, give it instructions, add website pages or documents, test it, and publish it with an embed snippet.</p><span class="more">Open builder →</span></a>
+    <a class="card tool" href="studio.html"><span class="pill soon">Coming next</span><h2>Model Studio</h2><p>Fine-tune an open-weight model with your own examples, compare it with the original, and export the trained adapter for your own deployment.</p><span class="more">See the plan →</span></a>
+  </section>
+
+  <section class="flow card">
+    <h2>From idea to embed in five steps</h2>
+    <ol class="flow-steps"><li><b>Open Mentis</b><span>Nothing to install or sign up for.</span></li><li><b>Chat</b><span>See how the model answers.</span></li><li><b>Create</b><span>Name, instructions, your pages and FAQs.</span></li><li><b>Test</b><span>Checks for unnecessary refusals and made-up answers.</span></li><li><b>Embed</b><span>Copy one snippet into your site.</span></li></ol>
+  </section>
+
+  <section>
+    <h2>Start from a sample</h2>
+    <div class="tools">
+      <div class="card sample"><h3>Online store</h3><p class="hint">Shipping, returns and product questions for a home-goods shop.</p><div class="frame small"><iframe src="widget.html?config=store-sample&panel=0" title="Store sample assistant" loading="lazy"></iframe></div><a class="btn ghost" href="builder.html?template=store-sample">Use this sample</a></div>
+      <div class="card sample"><h3>Personal portfolio</h3><p class="hint">Services and how to work with an illustrator.</p><div class="frame small"><iframe src="widget.html?config=portfolio-sample&panel=0" title="Portfolio sample assistant" loading="lazy"></iframe></div><a class="btn ghost" href="builder.html?template=portfolio-sample">Use this sample</a></div>
+      <div class="card sample"><h3>Quantity surveying firm</h3><p class="hint">Villa quantity takeoffs, in English and Arabic (Base Design sample).</p><div class="frame small"><iframe src="widget.html?config=base-design&panel=0" title="Base Design sample assistant" loading="lazy"></iframe></div><a class="btn ghost" href="builder.html?template=base-design">Use this sample</a></div>
     </div>
-    <div class="frame"><iframe src="widget.html?config=base-design" title="Mentis demo chat"></iframe></div>
-  </div>
+  </section>
+
+  <section class="card faq">
+    <h2>Good to know</h2>
+    <dl>
+      <dt>Where does the AI run?</dt><dd>In each visitor's browser, through WebGPU. The default model is Qwen2.5 1.5B Instruct (Apache-2.0). The first visit downloads it once (about 1–2 GB) and the browser caches it.</dd>
+      <dt>What do visitors need?</dt><dd>A browser with WebGPU, such as a recent desktop Chrome or Edge, and roughly 2 GB of free GPU memory. Without it, assistants with content still show the closest matching answers, without AI.</dd>
+      <dt>Is my content private?</dt><dd>Builder drafts stay in your browser. Once you publish, the content is part of your web page, so anyone can read it, like the rest of your site. Don't put private data in a public assistant.</dd>
+      <dt>Samples</dt><dd>The sample businesses use made-up demo content.</dd>
+    </dl>
+  </section>
 </main>
-<script>document.getElementById("snippet").textContent='<script src="'+new URL(".",location.href).href+'embed.js" data-config="base-design" async><\/script>';</script>
+<footer class="foot">Mentis · open-weight models via <a href="https://github.com/mlc-ai/web-llm">WebLLM</a> · <a href="test-embed/">Embed test page</a></footer>
 </body></html>

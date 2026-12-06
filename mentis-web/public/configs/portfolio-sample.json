@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "slug": "portfolio-sample",
+  "demo": true,
+  "site": {
+    "name": "Layla Studio (sample portfolio)",
+    "url": "",
+    "contact": "the contact form on the site",
+    "default_lang": null
+  },
+  "assistant": {
+    "name": "Layla's assistant",
+    "scope": "content_first",
+    "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "instructions": "You answer visitor questions about Layla, an independent illustrator and brand designer, her services and how to work with her. Speak about Layla in the third person.",
+    "greeting": {
+      "en": "Hello! Ask me about Layla's work, services, or how to start a project.",
+      "ar": "مرحباً! اسألني عن أعمال ليلى وخدماتها وكيف تبدأ مشروعاً معها."
+    }
+  },
+  "knowledge": {
+    "faq_text": "Q: What services does Layla offer?\nA: Editorial and book illustration, brand identity (logos, colour palettes, typography), and packaging illustration.\n\nQ: How do I start a project?\nA: Send a short brief through the contact form: what you need, your deadline, and examples you like. Layla replies with questions and a proposal.\n\nQ: Does Layla work with clients abroad?\nA: Yes. Projects are run remotely by email and video calls, in English or Arabic.\n\nQ: Who owns the rights to the final artwork?\nA: Usage rights are agreed per project and written into the proposal before work begins.",
+    "documents": [
+      {
+        "title": "About Layla",
+        "url": "",
+        "text": "Layla is an illustrator and brand designer. Her work mixes hand-drawn line art with flat colour, and she often works on children's books and food packaging."
+      }
+    ]
+  },
+  "faqs": []
+}

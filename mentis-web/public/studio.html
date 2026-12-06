@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mentis Model Studio — coming next</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html">Chat</a><a href="builder.html">Builder</a><a href="studio.html" aria-current="page">Model Studio</a></nav>
+<main class="page narrow">
+  <span class="pill soon">Coming next</span>
+  <h1>Model Studio</h1>
+  <p class="lead">Fine-tune an open-weight model with your own examples, compare it with the original, and export the trained adapter for your own deployment.</p>
+  <div class="card">
+    <h2>Planned workflow</h2>
+    <ol class="steps-list">
+      <li><b>Collect examples.</b> Approve question-and-answer pairs that show the behavior you want, kept separate from test questions.</li>
+      <li><b>Train a LoRA adapter</b> on your own GPU (QLoRA on a 16 GB card for 8B models). Training needs a GPU machine, so it runs outside the browser.</li>
+      <li><b>Compare</b> the adapter with the original model on held-out questions: correctness, refusals, made-up answers.</li>
+      <li><b>Export</b> the adapter for Ollama, llama.cpp or your own deployment.</li>
+    </ol>
+    <p class="hint">Studio opens after the Builder's create → test → publish flow is solid. The training scripts already exist in this repository under <code>finetune/</code> for local use.</p>
+  </div>
+  <p><a class="btn" href="builder.html">Build an assistant now</a></p>
+</main></body></html>

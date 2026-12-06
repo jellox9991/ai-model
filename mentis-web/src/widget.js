@@ -1,11 +1,19 @@
 import { MentisChat } from "./chat-ui.js";
-import { loadPublishedConfig } from "./config-load.js";
+import { loadPublishedConfig, validateConfig } from "./config-load.js";
+import { decodeConfig } from "./share.js";
 
 const p = new URLSearchParams(location.search);
 const root = document.getElementById("mentis");
-loadPublishedConfig(p.get("config") || "base-design")
+const hash = new URLSearchParams(location.hash.slice(1));
+
+async function getConfig() {
+  if (hash.get("a")) return validateConfig(await decodeConfig(hash.get("a"))); // published link (config inside the URL fragment)
+  return loadPublishedConfig(p.get("config") || "base-design");               // hosted config file in configs/
+}
+
+getConfig()
   .then((config) => {
-    document.title = `${config.assistant.name || "Mentis"} — ${config.site.name || ""}`;
+    document.title = `${config.assistant.name || "Mentis"}${config.site.name ? " — " + config.site.name : ""}`;
     window.mentis = new MentisChat(root, config, {
       mock: p.get("mock") === "1",
       panelOpen: p.get("panel") !== "0",

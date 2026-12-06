@@ -64,3 +64,40 @@ textarea.field{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-s
 .btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal)}
 .hint{color:var(--muted);font-size:13px}.warnlist{color:var(--warn);font-size:13px;padding-inline-start:1.2em}
 code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:10px;overflow:auto;font-size:13px}
+/* ---------- platform v1 ---------- */
+.nav a[aria-current=page]{font-weight:700;color:var(--ink)}
+.nav a{color:#334155;text-decoration:none}.nav a:hover{color:var(--teal)}
+.hero{padding:28px 0 8px}.lead{font-size:18px;line-height:1.6;color:#334155;max-width:760px}
+.promise{font-weight:700;color:var(--teal);font-size:17px}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0}
+@media (max-width:900px){.tools{grid-template-columns:1fr}}
+.tool{text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:6px;transition:box-shadow .15s,transform .15s}
+.tool:hover{box-shadow:0 10px 30px rgba(15,23,42,.08);transform:translateY(-2px)}.tool h2{margin:6px 0 0}.tool p{color:#334155;line-height:1.55;margin:0;flex:1}
+.more{color:var(--teal);font-weight:600}
+.pill{display:inline-block;align-self:flex-start;background:#ccfbf1;color:#115e59;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.pill.soon{background:#f1f5f9;color:#475569}
+.flow-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;counter-reset:s}
+.flow-steps li{counter-increment:s;display:flex;flex-direction:column;gap:4px}.flow-steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700}
+.flow-steps span{color:var(--muted);font-size:14px}@media (max-width:900px){.flow-steps{grid-template-columns:1fr 1fr}}
+.sample{display:flex;flex-direction:column;gap:8px}.sample h3{margin:0}.frame.small{height:420px}
+.faq dt{font-weight:700;margin-top:12px}.faq dd{margin:4px 0 0;color:#334155;line-height:1.55}
+.foot{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+.page.wide{max-width:1400px}.page.narrow{max-width:760px}
+.builder-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}.builder-head h1{margin:0}
+.stepper{list-style:none;display:flex;gap:6px;padding:0;margin:0;flex-wrap:wrap}
+.stepper button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer;color:#334155}
+.stepper button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{text-align:start;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:4px}
+.tile:hover{border-color:var(--teal)}.tile span{color:var(--muted);font-size:13px}
+.file{cursor:pointer}.card-inner{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:#fbfdfe}
+.stepnav{display:flex;justify-content:space-between;margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.sticky{position:sticky;top:12px}.linkbtn{background:none;border:0;color:var(--teal);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.results{width:100%;border-collapse:collapse;font-size:13px}.results th,.results td{border-bottom:1px solid var(--line);padding:7px;text-align:start;vertical-align:top}
+.results tr.ok td:last-child{color:#166534}.results tr.bad td:last-child{color:var(--err)}
+.chat-page{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;max-width:1400px;margin:0 auto;padding:18px;height:calc(100vh - 58px)}
+.chat-side{overflow:auto}.chat-side h1{font-size:22px;margin:0 0 6px}.chat-side h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
+.chat-main{height:100%}.chat-main.frame{height:auto}
+.try{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.try button{width:100%;text-align:start;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer}
+@media (max-width:860px){.chat-page{grid-template-columns:1fr;height:auto}.chat-main.frame{height:78vh}}
+.steps-list li{margin:8px 0;line-height:1.55}

@@ -4,19 +4,21 @@
 <style>body{margin:0;font-family:Georgia,serif;background:#fdfaf5;color:#1f2937}header{background:#1f2937;color:#fdfaf5;padding:18px 28px}
 main{max-width:760px;margin:0 auto;padding:30px 24px;line-height:1.65;font-size:18px}.note{font-family:system-ui;font-size:14px;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px}</style></head>
 <body>
-<header><strong>Example Villa Builders</strong> · test page</header>
+<header><strong>Example Small Business</strong> · test page</header>
 <main>
-  <h1>Planning your villa build</h1>
+  <h1>Our services</h1>
   <p>This page stands in for a third-party website. It loads Mentis with one script tag, exactly as a site owner would. Click the round button at the bottom right to open the assistant.</p>
   <p class="note">Snippet used on this page:<br><code id="code"></code></p>
-  <p>Try: “Which drawings do you need?”, “Do you calculate rebar?”, or in Arabic “كم يستغرق حصر الكميات؟”.</p>
+  <p>With the default sample, try “Which drawings do you need?” or in Arabic “كم يستغرق حصر الكميات؟”. Add <code>?assistant=…</code> with a Builder embed token to test your own assistant.</p>
 </main>
 <script>
   // Relative src works on GitHub Pages; ?widget=<url> lets the automated test load the widget from another origin.
   var src = new URLSearchParams(location.search).get("widget") || "../embed.js";
   if (!/^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/|\.\.\/)/.test(src)) src = "../embed.js";
-  var s = document.createElement("script"); s.src = src; s.async = true; s.setAttribute("data-config", "base-design");
-  document.getElementById("code").textContent = '<script src="' + new URL(src, location.href).href + '" data-config="base-design" async><\/script>';
+  var tok = new URLSearchParams(location.search).get("assistant");
+  var attr = tok && /^1[A-Za-z0-9_-]+$/.test(tok) ? ["data-assistant", tok] : ["data-config", "base-design"];
+  var s = document.createElement("script"); s.src = src; s.async = true; s.setAttribute(attr[0], attr[1]);
+  document.getElementById("code").textContent = '<script src="' + new URL(src, location.href).href + '" ' + attr[0] + '="' + (attr[1].length > 40 ? attr[1].slice(0, 40) + '…' : attr[1]) + '" async><\/script>';
   document.body.appendChild(s);
 </script>
 </body></html>
