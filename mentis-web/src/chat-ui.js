@@ -47,8 +47,8 @@ export function renderAnswer(text, hits) {
 }
 
 export class MentisChat {
-  constructor(root, config, { mock = false, panelOpen = true, lang = null, onEvent = null } = {}) {
-    this.root = root; this.config = config; this.mock = mock; this.onEvent = onEvent;
+  constructor(root, config, { mock = false, panelOpen = true, lang = null, onEvent = null, research = () => false } = {}) {
+    this.root = root; this.config = config; this.mock = mock; this.onEvent = onEvent; this.research = research;
     this.lang = lang || config.site?.default_lang || (navigator.language?.startsWith("ar") ? "ar" : "en");
     this.index = new FaqIndex(config.faqs || []);
     this.engine = mock ? new MockEngine() : new WebLLMEngine();
@@ -250,18 +250,34 @@ export class MentisChat {
     bot.dir = qlang === "ar" ? "rtl" : "ltr";
     const bubble = bot.querySelector(".m-bubble");
     this.el.send.hidden = true; this.el.stop.hidden = false;
+    const research = this.research();
     const t0 = performance.now(); let first = null, out = "", ntok = 0, usage = null, error = null;
+    let draft = "";
     this.step("streaming", "active", "…");
     this.event("Generating answer");
     try {
-      for await (const ev of this.engine.stream(messages, { maxTokens: scopeOf(this.config) === "general" ? 900 : 450 })) {
-        if (ev.type === "usage") { usage = ev.usage; continue; }
-        if (first === null) { first = performance.now(); this.event(`First token after ${((first - t0) / 1000).toFixed(2)} s`); }
-        out += ev.text; ntok++;
-        bubble.innerHTML = renderAnswer(out, hits);
-        const secs = (performance.now() - first) / 1000;
-        this.step("streaming", "active", `${ntok} chunks · ${secs > 0.2 ? (ntok / secs).toFixed(1) : "…"} /s`);
-        this.el.log.scrollTop = this.el.log.scrollHeight;
+      const streamPass = async (input, maxTokens) => {
+        for await (const ev of this.engine.stream(input, { maxTokens })) {
+          if (ev.type === "usage") { usage = ev.usage; continue; }
+          if (first === null) { first = performance.now(); this.event(`First token after ${((first - t0) / 1000).toFixed(2)} s`); }
+          out += ev.text; ntok++;
+          bubble.innerHTML = renderAnswer(out, hits);
+          this.step("streaming", "active", `${ntok} chunks`);
+          this.el.log.scrollTop = this.el.log.scrollHeight;
+        }
+      };
+      await streamPass(messages, scopeOf(this.config) === "general" ? 900 : 450);
+      if (research && out.trim() && !this.engine.stopped) {
+        draft = out;
+        out = "";
+        usage = null;
+        ntok = 0;
+        this.event("Reviewing the draft for unsupported steps and counterexamples");
+        this.step("streaming", "active", "Reviewing draft…");
+        await streamPass([...messages, { role: "assistant", content: draft }, {
+          role: "user",
+          content: "Review your draft for incorrect assumptions, arithmetic, unsupported claims, and missing proof steps. Give a corrected standalone answer in the original user's language. Include the decisive check or remaining uncertainty. Do not claim external verification or invent sources.",
+        }], 900);
       }
     } catch (e) {
       this.event(`Generation error: ${e.message || e}`, "warn");
@@ -269,10 +285,10 @@ export class MentisChat {
     }
     const total = (performance.now() - t0) / 1000;
     const stopped = this.engine.stopped || false;
+    if (draft && (stopped || error || !out.trim())) out = draft;
     const toks = usage?.completion_tokens || ntok;
-    const genSecs = first ? (performance.now() - first) / 1000 : total;
-    this.step("streaming", "done", `${toks} tokens · ${(toks / Math.max(genSecs, 0.01)).toFixed(1)} tok/s · ${total.toFixed(1)} s`);
-    this.event(`Done: ${toks} tokens in ${total.toFixed(1)} s${stopped ? " (stopped)" : ""}`);
+    this.step("streaming", "done", `${total.toFixed(1)} s`);
+    this.event(`${stopped ? "Stopped" : "Finished"} in ${total.toFixed(1)} s · ${toks} tokens in the last pass`);
     const cited = new Set([...out.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= hits.length));
     bubble.innerHTML = renderAnswer(out || this.t("stopped"), hits) + this.sourceList(hits, cited);
     if (error) {
