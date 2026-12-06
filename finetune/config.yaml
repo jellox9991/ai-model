@@ -1,0 +1,50 @@
+# QLoRA training config for finetune/train_qlora.py. NOT run yet: fill in target_behavior and provide approved,
+# validated data first (finetune/README.md). Values marked "estimate" are starting points for one 16 GB GPU.
+
+run_name: qwen3-8b-lora
+# REQUIRED. The one specific, measured behavior gap this run targets (must match the rows' "behavior" field).
+# Training refuses to start while this is empty.
+target_behavior: ""
+allow_mixed_behaviors: false
+
+base_model: Qwen/Qwen3-8B          # Hugging Face id (Apache-2.0; re-check the model card)
+# Pin the exact base weights. Use a commit SHA from the model page ("Files and versions" -> history).
+# "main" works but is recorded as the resolved SHA in the run metadata when the Hub is reachable.
+base_revision: main
+backend: auto                      # auto = Unsloth if installed, else transformers+peft+bitsandbytes
+
+data:
+  validated_dir: finetune/out/validated   # written by validate_data.py; the data gate checks its manifest
+  max_seq_length: 2048                    # estimate: fits 16 GB with batch 1-2 on Qwen3-8B in 4-bit
+  train_on: last_assistant                # loss only on the final assistant message of each row
+  chat_template_kwargs:
+    enable_thinking: false                # Qwen3: train the non-thinking answer format the app uses by default
+
+quantization:                      # QLoRA: base frozen in 4-bit NF4, LoRA adapters trained in bf16
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: bfloat16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+training:
+  seed: 42
+  epochs: 2
+  per_device_batch_size: 1         # estimate; try 2 if VRAM allows
+  gradient_accumulation_steps: 16  # effective batch 16
+  learning_rate: 1.0e-4
+  lr_scheduler: cosine
+  warmup_ratio: 0.05
+  weight_decay: 0.0
+  max_grad_norm: 1.0
+  gradient_checkpointing: true
+  optim: paged_adamw_8bit
+  logging_steps: 5
+  eval_fraction: 0.0               # keep 0: evaluation uses the separate held-out set via compare.py
+
+output_dir: finetune/out           # gitignored. Adapters never go into Git.

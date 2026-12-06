@@ -1,0 +1,18 @@
+{
+  "aggregate": {
+    "mock": {
+      "n": 20,
+      "pass": 1,
+      "pass_rate": 0.05,
+      "right_tool": 2,
+      "n_tool_cases": 16,
+      "valid_args": 1,
+      "well_formed": 20,
+      "hallucinated": 0,
+      "no_tool_correct": 0,
+      "n_no_tool_cases": 4,
+      "latency_p50": 0.1
+    }
+  },
+  "skipped": {}
+}

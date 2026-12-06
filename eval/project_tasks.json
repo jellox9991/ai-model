@@ -1,0 +1,68 @@
+{
+  "_comment": "Coding tasks on eval/demo_repo. {python} -> sys.executable (quoted); {hidden_dir} -> folder the runner copies eval/hidden_tests/<id>/ into AFTER the run. mock_hint is appended to the instruction only for the mock model. protected_files must be unchanged for a task to count as completed. setup.files are written and setup.replace [path, old, new] edits are applied to the fresh copy before the run (non-bug tasks pre-fix the ordinary top_words bug so only the task's own test fails). The 'relevant_files' are what Direct mode receives.",
+  "tasks": [
+    {
+      "id": "fix_top_words_ties",
+      "kind": "bug_fix",
+      "instruction": "One of the tests is failing: top_words doesn't put words with the same count in alphabetical order like the docstring says. Can you fix it?",
+      "test_cmd": "{python} -m pytest -q",
+      "setup": null,
+      "relevant_files": [
+        "textkit/stats.py",
+        "tests/test_stats.py"
+      ],
+      "check_cmd": "{python} -m pytest -q {hidden_dir}",
+      "protected_files": [],
+      "mock_hint": "MOCK_EDIT textkit/stats.py|key=lambda kv: kv[1], reverse=True|key=lambda kv: (-kv[1], kv[0])"
+    },
+    {
+      "id": "add_reading_time",
+      "kind": "feature",
+      "instruction": "Please add a reading_time(text, wpm=200) function to textkit/stats.py. It should return how many minutes it takes to read the text, as a whole number rounded up (so 201 words at 200 wpm is 2 minutes, and empty text is 0). Raise ValueError if wpm isn't positive. Add a test for it too.",
+      "test_cmd": "{python} -m pytest -q",
+      "setup": {
+        "replace": [
+          [
+            "textkit/stats.py",
+            "key=lambda kv: kv[1], reverse=True",
+            "key=lambda kv: (-kv[1], kv[0])"
+          ]
+        ]
+      },
+      "relevant_files": [
+        "textkit/stats.py",
+        "tests/test_stats.py"
+      ],
+      "check_cmd": "{python} -m pytest -q {hidden_dir}",
+      "protected_files": [],
+      "mock_hint": "MOCK_EDIT textkit/stats.py|def top_words(|def reading_time(text: str, wpm: int = 200) -> int:\\n    \"\"\"Minutes needed to read text at wpm words per minute, rounded up.\"\"\"\\n    if wpm <= 0:\\n        raise ValueError(\"wpm must be positive\")\\n    return -(-word_count(text) // wpm)\\n\\n\\ndef top_words("
+    },
+    {
+      "id": "csv_escaped_quotes",
+      "kind": "failing_test",
+      "instruction": "I added tests/test_parse_escapes.py and it fails. parse_csv_line needs to handle escaped quotes (two double quotes inside a quoted field mean one literal quote). Make the test pass without changing the test file.",
+      "test_cmd": "{python} -m pytest -q",
+      "setup": {
+        "files": {
+          "tests/test_parse_escapes.py": "from textkit.parse import parse_csv_line\n\n\ndef test_escaped_quotes():\n    # RFC 4180: a double quote inside a quoted field is written as two double quotes\n    assert parse_csv_line('a,\"say \"\"hi\"\"\",b') == [\"a\", 'say \"hi\"', \"b\"]\n"
+        },
+        "replace": [
+          [
+            "textkit/stats.py",
+            "key=lambda kv: kv[1], reverse=True",
+            "key=lambda kv: (-kv[1], kv[0])"
+          ]
+        ]
+      },
+      "relevant_files": [
+        "textkit/parse.py",
+        "tests/test_parse_escapes.py"
+      ],
+      "check_cmd": "{python} -m pytest -q {hidden_dir}",
+      "protected_files": [
+        "tests/test_parse_escapes.py"
+      ],
+      "mock_hint": "MOCK_EDIT textkit/parse.py|    for ch in text:\\n        if in_quotes:\\n            if ch == '\"':\\n                in_quotes = False\\n            else:\\n                buf.append(ch)\\n        elif ch == '\"':\\n            in_quotes = True|    for i, ch in enumerate(text):\\n        if in_quotes:\\n            if ch == '\"':\\n                in_quotes = False\\n            else:\\n                buf.append(ch)\\n        elif ch == '\"':\\n            if quoted and i > 0 and text[i - 1] == '\"':\\n                buf.append('\"')\\n            in_quotes = True"
+    }
+  ]
+}

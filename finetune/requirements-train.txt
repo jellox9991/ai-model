@@ -1,0 +1,20 @@
+# Fine-tuning only. Install into a SEPARATE venv (not the app's .venv), e.g.
+#   py -3.12 -m venv .venv-train ; .venv-train\Scripts\activate
+#
+# 1) PyTorch with CUDA 12.8+ FIRST (required for RTX 50xx / Blackwell, sm_120). Check pytorch.org for the
+#    current command; at the time of writing:
+#      pip install torch --index-url https://download.pytorch.org/whl/cu128
+#    Verify:  python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_arch_list())"
+#    The arch list must contain sm_120.
+# 2) Then:  pip install -r finetune/requirements-train.txt
+# Minimum versions below are believed sufficient (Qwen3 needs transformers >= 4.51; Blackwell needs a recent
+# bitsandbytes). They are NOT tested on the target PC yet - verify and pin exact versions after the first run.
+transformers>=4.51
+peft>=0.15
+bitsandbytes>=0.45.3
+accelerate>=1.6
+huggingface_hub>=0.30
+safetensors>=0.4
+pyyaml>=6
+# Optional, often faster and lighter on VRAM. Follow Unsloth's own install guide for Windows + Blackwell:
+# unsloth
