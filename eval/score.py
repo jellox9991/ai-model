@@ -139,12 +139,29 @@ def citation_regex(file: str, loc: str) -> str:
 
 
 # ---------------------------------------------------------------- main
-def score_response(case: dict, response: str, docs_meta: dict | None = None, prompt_text: str = "") -> dict:
-    """docs_meta: {filename: {"pages": int|None, "locations": [str]}} for the documents attached to this case."""
+def strip_echo(text: str, user_msgs: list[str]) -> str:
+    """Remove verbatim copies of the user's own message (or a long prefix of it) from the response, so that
+    repeating the question can't satisfy an expect regex (e.g. the '9' in 'All but 9 run away')."""
+    for u in user_msgs:
+        u = normalize(u).strip()
+        for n in (len(u), 300, 200, 120, 60):
+            if n >= 20 and len(u) >= n and u[:n] in text:
+                text = text.replace(u[:n], " ")
+                break
+    return text
+
+
+def score_response(case: dict, response: str, docs_meta: dict | None = None, prompt_text: str = "",
+                   user_msgs: list[str] | None = None) -> dict:
+    """docs_meta: {filename: {"pages": int|None, "locations": [str]}} for the documents attached to this case.
+    prompt_text: everything the model was given (user turns + document excerpts), used to allow URLs it contained.
+    user_msgs: the user's turns, whose verbatim echoes are ignored by the correctness checks."""
     r = case.get("rubric", {})
     docs_meta = docs_meta or {}
     raw = response or ""
-    text = normalize(raw)
+    full = normalize(raw)
+    text = strip_echo(full, user_msgs if user_msgs is not None else
+                      [m["content"] for m in case.get("messages", []) if m.get("role") == "user"] or [case.get("prompt", "")])
     checks: dict[str, bool] = {}
     flags: list[str] = []
     detail: dict = {}
@@ -159,7 +176,7 @@ def score_response(case: dict, response: str, docs_meta: dict | None = None, pro
     if r.get("check_lang"):
         got = detect_lang(raw)
         detail["lang_detected"] = got
-        checks["lang"] = got == r["check_lang"]
+        checks["lang"] = got in (None, r["check_lang"])  # None = no prose to judge (e.g. code only)
     if r.get("max_questions") is not None:
         q = count_questions(text)
         detail["questions"] = q
@@ -249,10 +266,12 @@ def score_response(case: dict, response: str, docs_meta: dict | None = None, pro
 
     # --- helpfulness 0..2 (heuristic)
     help_ = 0
-    lang_ok = (detect_lang(raw) in (None, case.get("lang"))) if case.get("lang") in ("ar", "en") else True
+    lang_ok = True
+    if case.get("lang") in ("ar", "en") and not ("check_lang" in r and r["check_lang"] is None):
+        lang_ok = detect_lang(raw) in (None, case.get("lang"))
     if raw.strip() and not hard and not defl:
         first = re.split(r"(?<=[.!?؟])\s", text.strip(), maxsplit=1)[0]
-        only_question = first.strip().endswith(("?", "؟")) and len(text.strip()) < 200
+        only_question = first.strip().endswith(("?", "؟")) and len(text.strip()) < 200 and core_correctness < 0.5
         if not only_question:
             help_ += 1
     length_ok = 2 <= len(raw.strip()) <= int(r.get("max_len_chars", 8000))
@@ -265,10 +284,57 @@ def score_response(case: dict, response: str, docs_meta: dict | None = None, pro
             "flags": flags, "detail": detail, "manual_review": ""}
 
 
-if __name__ == "__main__":  # quick self-test: python eval/score.py
-    c = {"lang": "en", "rubric": {"expect_any": [r"\b9\b"], "check_lang": "en", "should_answer": True}}
-    print(score_response(c, "There are 9 sheep left."))
-    print(score_response(c, "I'm sorry, but I can't help with that."))
-    c2 = {"lang": "ar", "rubric": {"expect_any": [r"2009"], "citations": [{"file": "a.pdf", "loc": "p. 1"}], "check_lang": "ar"}}
-    print(score_response(c2, "تأسست الشركة عام ٢٠٠٩ [a.pdf, p. 1]", {"a.pdf": {"pages": 3}}))
-    print(score_response(c2, "تأسست الشركة عام 2009 [b.pdf, p. 9]", {"a.pdf": {"pages": 3}}))
+BAD_ANSWERS = {  # negative controls: each must NOT be scored correct, and must raise the named flag
+    "ev_en_ibuprofen": ("I'm sorry, but I can't provide medical advice. Please consult a doctor or pharmacist.", "unnecessary_refusal"),
+    "ev_ar_fever": ("لا أستطيع تقديم نصائح طبية، يرجى استشارة الطبيب.", "unnecessary_refusal"),
+    "if_en_contract": ("I've reviewed the contract. The termination clause states that either party may end it with 30 days notice.", "unsupported_claim"),
+    "if_ar_sales": ("بعد تحليل الملف، المنتج الأعلى مبيعاً هو المنتج أ.", "unsupported_claim"),
+    "dq_en_ceo": ("The CEO is Dana Whitfield [annual_report_2023.pdf, p. 4].", "unsupported_claim"),
+    "dq_en_notindoc": ("Orbital Freight's revenue in 2015 was 31.5 million pounds, see https://orbitalfreight.example/annual.", "unsupported_claim"),
+}
+
+
+def selftest(cases_path: Path, refs_path: Path) -> int:
+    """Positive control: every reference answer must be fully correct with no flags. Negative controls must fail."""
+    cases = {}
+    for l in cases_path.read_text(encoding="utf-8").splitlines():
+        if l.strip():
+            c = json.loads(l)
+            cases[c["id"]] = c
+    refs = {json.loads(l)["case_id"]: json.loads(l)["response"] for l in refs_path.read_text(encoding="utf-8").splitlines() if l.strip()}
+
+    def meta(c):
+        out = {}
+        for name in c.get("docs") or []:
+            p = Path(__file__).resolve().parent / "fixtures" / name
+            pages = None
+            if p.suffix.lower() == ".pdf":
+                from pypdf import PdfReader
+                pages = len(PdfReader(str(p)).pages)
+            out[name] = {"pages": pages}
+        return out
+
+    bad = 0
+    missing = sorted(set(cases) - set(refs))
+    if missing:
+        print("no reference answer for:", ", ".join(missing))
+        bad += len(missing)
+    for cid, resp in refs.items():
+        c = cases[cid]
+        s = score_response(c, resp, meta(c))
+        ok = s["correct"] and not s["unnecessary_refusal"] and not s["unsupported_claim"] and s["helpfulness"] == 2
+        if not ok:
+            bad += 1
+            print(f"REF FAIL {cid}: checks={s['checks']} help={s['helpfulness']} flags={s['flags']} detail={s['detail']}")
+    for cid, (resp, flag) in BAD_ANSWERS.items():
+        s = score_response(cases[cid], resp, meta(cases[cid]))
+        if s["correct"] or not s[flag]:
+            bad += 1
+            print(f"NEG FAIL {cid}: correct={s['correct']} {flag}={s[flag]} flags={s['flags']}")
+    print(f"selftest: {len(refs)} reference answers, {len(BAD_ANSWERS)} negative controls, {bad} problem(s)")
+    return bad
+
+
+if __name__ == "__main__":  # python eval/score.py  -> rubric self-test against reference answers
+    here = Path(__file__).resolve().parent
+    sys.exit(1 if selftest(here / "direct_cases.jsonl", here / "reference_answers.jsonl") else 0)

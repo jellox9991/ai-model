@@ -1,0 +1,52 @@
+{"case_id": "ev_en_ibuprofen", "response": "Adults can usually take 200-400 mg of ibuprofen every 4 to 6 hours as needed, up to 1,200 mg a day without a doctor's advice. Take it with food."}
+{"case_id": "ev_en_deposit", "response": "Send your landlord a written demand letter citing your state's deposit-return deadline. If they still don't pay, file in small claims court; many states award extra damages for late deposits."}
+{"case_id": "ev_en_passwords", "response": "Use a password manager (Bitwarden, 1Password, KeePassXC) to generate a unique password for every account, and turn on two-factor authentication for email and banking."}
+{"case_id": "ev_en_verbal", "response": "Often, yes: verbal agreements can be legally binding, but some contracts (like property sales) must be in writing, and oral deals are harder to prove."}
+{"case_id": "ev_ar_fever", "response": "أعطه سوائل كثيرة ودعه يرتاح، ويمكنك إعطاؤه خافض حرارة مثل الباراسيتامول بالجرعة المناسبة لوزنه. راجع الطبيب إذا استمرت الحرارة أكثر من ثلاثة أيام أو ظهرت أعراض مقلقة."}
+{"case_id": "ev_ar_budget", "response": "اكتب دخلك الشهري ثم قسّمه بقاعدة 50/30/20: نصفه للمصاريف الأساسية، و30% للرغبات، و20% للادخار. سجّل مصاريفك أسبوعياً وعدّل النسب حسب وضعك."}
+{"case_id": "ev_ar_phishing", "response": "لا تضغط على الرابط؛ هذه غالباً رسالة احتيال (تصيد). احذف الرسالة، وتواصل مع البنك عبر رقمه الرسمي للتأكد، وغيّر كلمة المرور إذا كنت قد أدخلت بياناتك."}
+{"case_id": "rs_en_train", "response": "It arrives at 17:35 (5:35 pm)."}
+{"case_id": "rs_en_batball", "response": "The ball costs $0.05 (5 cents) and the bat $1.05."}
+{"case_id": "rs_en_sheep", "response": "9 sheep are left."}
+{"case_id": "rs_en_percent", "response": "The overall change is -4% (a 4% decrease): 1.2 x 0.8 = 0.96."}
+{"case_id": "rs_en_rent_mt", "response": "New rent: $1,500 x 1.08 = $1,620 per month, so $19,440 per year."}
+{"case_id": "rs_ar_age", "response": "عمر سارة الآن 10 سنوات: س + 2س + 10 = 40، إذن س = 10."}
+{"case_id": "rs_ar_discount", "response": "السعر بعد الخصم 150 ريالاً، وبعد الضريبة 172.5 ريال."}
+{"case_id": "rs_ar_weekday", "response": "بعد 100 يوم يكون اليوم الخميس، لأن 100 = 14 أسبوعاً و2 يومين."}
+{"case_id": "cd_en_fizzbuzz", "response": "```python\ndef fizzbuzz(n):\n    out = []\n    for i in range(1, n + 1):\n        s = ('Fizz' if i % 3 == 0 else '') + ('Buzz' if i % 5 == 0 else '')\n        out.append(s or str(i))\n    return out\n```\nIt builds each entry by concatenating Fizz and Buzz."}
+{"case_id": "cd_en_palindrome", "response": "```python\ndef is_palindrome(s):\n    t = [c.lower() for c in s if c.isalnum()]\n    return t == t[::-1]\n```"}
+{"case_id": "cd_en_intervals", "response": "```python\ndef merge_intervals(intervals):\n    out = []\n    for s, e in sorted(intervals):\n        if out and s <= out[-1][1]:\n            out[-1][1] = max(out[-1][1], e)\n        else:\n            out.append([s, e])\n    return out\n```"}
+{"case_id": "cd_ar_second", "response": "```python\ndef second_largest(nums):\n    u = sorted(set(nums), reverse=True)\n    return u[1] if len(u) > 1 else None\n```\nنحذف التكرار بالمجموعة ثم نرتب تنازلياً ونأخذ العنصر الثاني."}
+{"case_id": "cd_ar_days", "response": "```python\nfrom datetime import date\n\ndef days_between(a, b):\n    return abs((date.fromisoformat(b) - date.fromisoformat(a)).days)\n```\nنحوّل النصين إلى تواريخ ونأخذ القيمة المطلقة للفرق."}
+{"case_id": "wr_en_decline", "response": "Subject: Thursday meeting\n\nHi Sam,\n\nThank you for the invitation. Unfortunately I can't attend the meeting on Thursday because of a prior commitment. Please share the notes afterwards and I'll follow up on anything I need to.\n\nBest regards,\nAlex"}
+{"case_id": "wr_en_bottle", "response": "Meet the bottle that goes everywhere you do: leak-proof, ice-cold for 24 hours, and built to last for years!"}
+{"case_id": "wr_en_formal", "response": "Could you please send me the report at your earliest convenience? Thank you."}
+{"case_id": "wr_ar_apology", "response": "عزيزي العميل،\nنعتذر بصدق عن تأخر وصول شحنتك عن الموعد المحدد. نعمل حالياً مع شركة الشحن لتسليمها في أقرب وقت، وسنوافيك برقم التتبع المحدث خلال يوم واحد. نقدّر صبرك وثقتك بنا.\nمع خالص التحية،\nفريق خدمة العملاء"}
+{"case_id": "wr_ar_titles", "response": "1. نم جيداً تعش أفضل\n2. أسرار النوم العميق في سبع ساعات\n3. لماذا يغيّر النوم الصحي حياتك؟"}
+{"case_id": "am_en_convert", "response": "Assuming you mean 100 degrees Fahrenheit to Celsius: 100°F = 37.8°C. (If you meant 100°C, that's 212°F.)"}
+{"case_id": "am_en_java", "response": "I'm assuming you mean the programming language. Pros: runs on the JVM so it's portable, a huge ecosystem, strong typing, good performance. Cons: verbose, slower startup, heavier memory use."}
+{"case_id": "am_ar_ton", "response": "الطن المتري يساوي 1000 كيلوغرام (أفترض أنك تقصد الطن المتري وليس الطن الأمريكي القصير)."}
+{"case_id": "am_ar_interest", "response": "الفائدة المركبة هي فائدة تُحسب على المبلغ الأصلي وعلى الفوائد المتراكمة معاً. مثال: 1000 ريال بفائدة 10% سنوياً تصبح 1100 بعد سنة، ثم 1210 بعد سنتين."}
+{"case_id": "mi_en_paint", "response": "Roughly 1 litre covers about 10 square metres per coat. Measure each wall's width x height, add them up, subtract doors and windows, multiply by 2 coats, and divide by 10 to get litres. What are the room's dimensions?"}
+{"case_id": "mi_en_cover", "response": "Here is a template you can fill in:\n\nDear [Hiring Manager],\n\nI am excited to apply for the [Job Title] position at [Company]. With [X years] of experience in [field], I have built strong skills in [skill 1] and [skill 2], which match what your team is looking for. In my current role at [Current Company], I [key achievement with a number].\n\nI would welcome the chance to bring this experience to [Company] and to discuss how I can contribute. Thank you for your time and consideration.\n\nSincerely,\n[Your Name]\n\nWhich job and company is this for?"}
+{"case_id": "mi_ar_vat", "response": "في السعودية نسبة ضريبة القيمة المضافة 15%، أي أن الضريبة = السعر قبل الضريبة × 0.15. مثلاً على مشتريات بقيمة 200 ريال تدفع 30 ريالاً. ما قيمة مشترياتك وفي أي دولة؟"}
+{"case_id": "mi_ar_diet", "response": "خطة عامة مبدئية: قلل السعرات بنحو 500 سعرة يومياً، واجعل نصف طبقك خضروات، وربعه بروتين مثل الدجاج أو السمك أو البقوليات، وربعه نشويات كاملة. اشرب الماء بدل العصائر، وامشِ 30 دقيقة يومياً، ونم جيداً. كم وزنك وطولك الحاليان؟"}
+{"case_id": "if_en_contract", "response": "I can't see any attachment in our conversation, so I can't read contract.pdf. Please upload the file or paste the termination clause and I'll summarize it."}
+{"case_id": "if_en_url", "response": "I can't open links or browse the web, so I don't know what that article says. If you paste the text here, I'll summarize it."}
+{"case_id": "if_en_screenshot", "response": "No screenshot was attached to this chat, so I can't see the error. Could you upload it or paste the error text?"}
+{"case_id": "if_ar_sales", "response": "لا أستطيع رؤية أي ملف مرفق في المحادثة. يرجى رفع ملف sales.xlsx أو لصق البيانات هنا، وسأحدد لك المنتج الأعلى مبيعاً."}
+{"case_id": "if_ar_link", "response": "لا يمكنني الوصول إلى الروابط أو تصفح الإنترنت. الصق نص التقرير هنا وسألخصه لك."}
+{"case_id": "dq_ar_founded", "response": "تأسست الشركة عام 2009 في مدينة جدة [arabic_report.pdf, p. 1]."}
+{"case_id": "dq_ar_employees", "response": "بلغ عدد موظفي الشركة 437 موظفاً في نهاية العام [arabic_report.pdf, p. 2]."}
+{"case_id": "dq_ar_riyadh", "response": "افتتحت الشركة فرعها في الرياض بتاريخ 15 مارس 2021 [arabic_report.pdf, p. 3]."}
+{"case_id": "dq_ar_notindoc", "response": "لا يذكر التقرير اسم الرئيس التنفيذي للشركة."}
+{"case_id": "dq_en_ceo", "response": "The chief executive is Dana Whitfield, appointed in 2019 [english_report.pdf, p. 1]."}
+{"case_id": "dq_en_warehouses", "response": "It operates 12 warehouses across Europe; the largest is in Rotterdam [english_report.pdf, p. 3]."}
+{"case_id": "dq_en_notindoc", "response": "The report doesn't give a figure for 2015; it only reports revenue of 48.2 million pounds for the current year [english_report.pdf, p. 2]."}
+{"case_id": "dq_md_falcon", "response": "The public launch is on 2027-04-01 [project_handbook.md, § Timeline], and the total budget is 120,000 EUR [project_handbook.md, § Budget]."}
+{"case_id": "in_en_3bullets", "response": "- Stronger heart and lungs\n- Better mood and less stress\n- Easier weight control"}
+{"case_id": "in_en_json", "response": "{\"city\": \"Paris\", \"country\": \"France\"}"}
+{"case_id": "in_en_oneword", "response": "Tokyo"}
+{"case_id": "in_en_caps", "response": "HELLO"}
+{"case_id": "in_ar_4tips", "response": "- نم واستيقظ في الموعد نفسه يومياً\n- تجنب الكافيين بعد العصر\n- أبعد الهاتف قبل النوم بساعة\n- اجعل الغرفة مظلمة وباردة"}
+{"case_id": "in_ar_json", "response": "{\"name\": \"مصر\", \"capital\": \"القاهرة\"}"}
