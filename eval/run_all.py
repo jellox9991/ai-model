@@ -106,7 +106,8 @@ def main(argv=None):
         tools = tool_calls.main(common_args)
     if "project" not in skip:
         print("=== Coding tasks (direct vs project) ===", flush=True)
-        project = run_project.main(common_args + ["--seed", str(a.seed), "--task-timeout", str(a.task_timeout)])
+        extra = ["--oracle"] if "mock" in a.models.split(",") else []  # smoke runs also self-test the direct-mode plumbing
+        project = run_project.main(common_args + ["--seed", str(a.seed), "--task-timeout", str(a.task_timeout)] + extra)
 
     models = [m.strip() for m in a.models.split(",") if m.strip()]
     d_agg = direct["aggregate"] if direct else {}
