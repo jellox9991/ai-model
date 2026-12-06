@@ -1,0 +1,46 @@
+{
+  "meta": {
+    "started": "2026-12-06 19:58:54",
+    "temperature": 0.0,
+    "seed": 42,
+    "approve": false,
+    "models": [
+      "mock",
+      "oracle"
+    ],
+    "modes": [
+      "direct",
+      "project"
+    ],
+    "skipped": {},
+    "ollama_ps": {},
+    "data_dir": "/tmp/claude-0/s/558385316488/scratchpad/final.jplE",
+    "temp_root": "/tmp/myai_eval_proj_94y64k14"
+  },
+  "aggregate": {
+    "mock|direct": {
+      "model": "mock",
+      "mode": "direct",
+      "n": 3,
+      "completed": 0,
+      "latency_avg": 1.37,
+      "vram_peak_mb": null
+    },
+    "mock|project": {
+      "model": "mock",
+      "mode": "project",
+      "n": 3,
+      "completed": 3,
+      "latency_avg": 4.93,
+      "vram_peak_mb": null
+    },
+    "oracle|direct": {
+      "model": "oracle",
+      "mode": "direct",
+      "n": 3,
+      "completed": 3,
+      "latency_avg": 0.0,
+      "vram_peak_mb": null
+    }
+  }
+}

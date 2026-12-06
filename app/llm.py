@@ -163,6 +163,8 @@ class OllamaBackend(Backend):
         opts = {"num_ctx": self.entry.get("num_ctx", 8192), "num_predict": max_tokens or gen.get("max_tokens", 2048)}
         opts.update(_sampling(self.entry, self.settings))
         opts["temperature"] = min(opts.get("temperature", 0.7), 0.3)  # steadier tool use
+        if gen.get("seed") is not None:
+            opts["seed"] = gen["seed"]
         body = {"model": self.tag, "messages": messages, "stream": True, "options": opts,
                 "keep_alive": self.settings["ollama"].get("keep_alive", "30m")}
         if tools:
@@ -191,7 +193,8 @@ class OllamaBackend(Backend):
                             try:
                                 args = json.loads(args)
                             except json.JSONDecodeError:
-                                args = {}
+                                calls.append({"name": fn.get("name", ""), "args": {}, "raw_args": args, "invalid_args": True})
+                                continue
                         calls.append({"name": fn.get("name", ""), "args": args})
                     if ev.get("done"):
                         stats = {k: ev.get(k) for k in ("eval_count", "eval_duration", "prompt_eval_count", "total_duration")}

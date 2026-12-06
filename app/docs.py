@@ -59,6 +59,8 @@ def _pdf_units(path: Path) -> list[tuple[str, str]]:
             txt = page.extract_text() or ""
         except Exception:  # damaged page: skip but keep numbering
             txt = ""
+        # pypdf often returns Arabic as presentation-form glyphs (U+FB50-FDFF, U+FE70-FEFF); fold to normal letters
+        txt = re.sub("[\ufb50-\ufdff\ufe70-\ufeff]+", lambda m: unicodedata.normalize("NFKC", m.group()), txt)
         txt = _clean(txt)
         if txt:
             units.append((f"p. {i}", txt))
