@@ -1,26 +1,27 @@
 // Shared chat component used by the widget and by the owner's preview.
 import { FaqIndex, detectLang } from "./retrieval.js";
 import { safeUrl } from "./faq-parse.js";
+import { buildSystemPrompt, scopeOf } from "./prompts.js";
 import { WebLLMEngine, MockEngine, detectSupport, pickModelId, modelInfo, UNSUPPORTED_TEXT, DEFAULT_MODEL } from "./engine.js";
 
 const T = {
   en: {
     placeholder: "Ask a question…", send: "Send", stop: "Stop", activity: "Activity", load: "Load AI model",
     loadNote: (mb) => `Runs on your device. The first answer downloads the model once (needs about ${mb} MB of GPU memory); later visits use the browser cache.`,
-    unsupported: "On-device AI isn't available here", fallback: "You can still search the FAQ: I'll show the closest matching answers without AI.",
-    sources: "Sources", related: "Related FAQ", noMatch: "I couldn't find this in the FAQ.", faqOnly: "Closest FAQ answers (no AI on this device):",
+    unsupported: "On-device AI isn't available here", fallback: "If this assistant has website content, I'll still show the closest matching answers without AI.",
+    sources: "Sources", related: "Related", noMatch: "I couldn't find this in the site's content, and the AI model can't run on this device.", faqOnly: "Closest answers from the site's content (no AI on this device):",
     stopped: "(stopped)", device: "Device", download: "Model download", loading: "Model loading", ready: "Ready", streaming: "Response",
     sourcesUsed: "Sources used", waiting: "waiting", checking: "checking…", none: "none", error: "Error",
-    demo: "Demo content — sample FAQs, not official company information.",
+    demo: "Sample assistant — demo content, not real business information.",
   },
   ar: {
     placeholder: "اكتب سؤالك…", send: "إرسال", stop: "إيقاف", activity: "النشاط", load: "تحميل نموذج الذكاء",
     loadNote: (mb) => `يعمل على جهازك. أول إجابة تُنزّل النموذج مرة واحدة (يحتاج نحو ${mb} ميغابايت من ذاكرة الرسوميات)، والزيارات اللاحقة تستخدم ذاكرة المتصفح.`,
-    unsupported: "الذكاء على الجهاز غير متاح هنا", fallback: "ما زال بإمكانك البحث في الأسئلة الشائعة: سأعرض أقرب الإجابات بدون ذكاء اصطناعي.",
-    sources: "المصادر", related: "أسئلة ذات صلة", noMatch: "لم أجد هذا في الأسئلة الشائعة.", faqOnly: "أقرب الإجابات من الأسئلة الشائعة (بدون ذكاء على هذا الجهاز):",
+    unsupported: "الذكاء على الجهاز غير متاح هنا", fallback: "إن كان لهذا المساعد محتوى من الموقع، سأعرض أقرب الإجابات بدون ذكاء اصطناعي.",
+    sources: "المصادر", related: "أسئلة ذات صلة", noMatch: "لم أجد هذا في محتوى الموقع، ولا يمكن تشغيل نموذج الذكاء على هذا الجهاز.", faqOnly: "أقرب الإجابات من الأسئلة الشائعة (بدون ذكاء على هذا الجهاز):",
     stopped: "(أُوقف)", device: "الجهاز", download: "تنزيل النموذج", loading: "تهيئة النموذج", ready: "جاهز", streaming: "الإجابة",
     sourcesUsed: "المصادر المستخدمة", waiting: "بانتظار", checking: "جارٍ الفحص…", none: "لا يوجد", error: "خطأ",
-    demo: "محتوى تجريبي — أسئلة نموذجية وليست معلومات رسمية للشركة.",
+    demo: "مساعد تجريبي — محتوى نموذجي وليس معلومات حقيقية لأي نشاط تجاري.",
   },
 };
 
@@ -28,21 +29,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const h = (tag, attrs = {}, html = "") => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.innerHTML = html; return e; };
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-export function buildSystemPrompt(config, hits) {
-  const site = config.site?.name || "this website";
-  const contact = config.site?.contact ? ` (${config.site.contact})` : "";
-  const entries = hits.map((x, i) => `[${i + 1}] Q: ${x.faq.q}\nA: ${x.faq.a}`).join("\n\n");
-  return `${(config.assistant?.instructions || "").trim()}
-
-Rules:
-- Answer only from the FAQ entries below. If they do not contain the answer, say so briefly and suggest contacting ${site}${contact}.
-- Reply in the same language as the visitor's latest message (English or Arabic).
-- Keep answers short: 2 to 5 sentences or a short list. Cite the entries you used like [1] or [2].
-- Never invent prices, dates, timelines, or promises that are not in the entries.
-
-FAQ entries:
-${entries || "(no matching entries)"}`;
-}
+export { buildSystemPrompt };
 
 export function renderAnswer(text, hits) {
   let html = esc(text.trim());
@@ -232,6 +219,17 @@ export class MentisChat {
     } finally { this.busy = false; this.el.send.hidden = false; this.el.stop.hidden = true; }
   }
 
+  // Headless single-turn answer used by the Builder's test run (no chat history, nothing rendered).
+  async answerFor(question) {
+    const qlang = detectLang(question);
+    const hits = this.index.search(question, { k: 4, lang: qlang });
+    if (!this.support?.ok || !(await this.loadModel())) return { text: "", hits, noModel: true };
+    const messages = [{ role: "system", content: buildSystemPrompt(this.config, hits) }, { role: "user", content: question }];
+    let text = "";
+    for await (const ev of this.engine.stream(messages, { maxTokens: 400 })) if (ev.type === "token") text += ev.text;
+    return { text, hits };
+  }
+
   answerWithoutAI(hits, qlang) {
     const L = T[qlang];
     if (!hits.length) { this.addMsg("bot", esc(L.noMatch)); return; }
@@ -245,7 +243,7 @@ export class MentisChat {
   }
 
   async generate(text, hits, qlang) {
-    const messages = [{ role: "system", content: buildSystemPrompt(this.config, hits) }, ...this.history.slice(-4), { role: "user", content: text }];
+    const messages = [{ role: "system", content: buildSystemPrompt(this.config, hits) }, ...this.history.slice(scopeOf(this.config) === "general" ? -10 : -4), { role: "user", content: text }];
     const bot = this.addMsg("bot", `<span class="m-typing" aria-label="typing"><i></i><i></i><i></i></span>`);
     bot.dir = qlang === "ar" ? "rtl" : "ltr";
     const bubble = bot.querySelector(".m-bubble");
@@ -254,7 +252,7 @@ export class MentisChat {
     this.step("streaming", "active", "…");
     this.event("Generating answer");
     try {
-      for await (const ev of this.engine.stream(messages)) {
+      for await (const ev of this.engine.stream(messages, { maxTokens: scopeOf(this.config) === "general" ? 900 : 450 })) {
         if (ev.type === "usage") { usage = ev.usage; continue; }
         if (first === null) { first = performance.now(); this.event(`First token after ${((first - t0) / 1000).toFixed(2)} s`); }
         out += ev.text; ntok++;

@@ -3,19 +3,20 @@
   "slug": "base-design",
   "demo": true,
   "site": {
-    "name": "Base Design (demo)",
+    "name": "Base Design (sample)",
     "url": "sample-site/index.html",
     "contact": "the contact page",
     "default_lang": null
   },
   "assistant": {
-    "name": "Mentis",
+    "name": "Base Design Assistant",
     "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
-    "instructions": "You are Mentis, the website assistant for Base Design, a quantity surveying service that prepares villa quantity takeoffs and Bills of Quantities. Be friendly, precise and brief.",
+    "instructions": "You are the website assistant for Base Design, a quantity surveying service that prepares villa quantity takeoffs and Bills of Quantities. Be friendly, precise and brief.",
     "greeting": {
-      "en": "Hi, I'm Mentis. Ask me about villa quantity takeoffs: what we need, what's included, and what you receive.",
-      "ar": "مرحباً، أنا منتس. اسألني عن حصر كميات الفلل: ما نحتاجه، وما يشمله العمل، وما ستستلمه."
-    }
+      "en": "Hi! Ask me about villa quantity takeoffs: what we need, what's included, and what you receive.",
+      "ar": "مرحباً! اسألني عن حصر كميات الفلل: ما نحتاجه، وما يشمله العمل، وما ستستلمه."
+    },
+    "scope": "strict"
   },
   "faqs": [
     {

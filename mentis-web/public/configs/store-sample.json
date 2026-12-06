@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "slug": "store-sample",
+  "demo": true,
+  "site": {
+    "name": "Lumen & Oak (sample store)",
+    "url": "",
+    "contact": "our support email on the Contact page",
+    "default_lang": null
+  },
+  "assistant": {
+    "name": "Oak",
+    "scope": "content_first",
+    "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "instructions": "You are Oak, the shopping assistant for Lumen & Oak, an online store for lamps and wooden home goods. Help shoppers choose products and understand orders, shipping and returns.",
+    "greeting": {
+      "en": "Hi! I'm Oak. Ask me about our lamps, shipping, or returns.",
+      "ar": "أهلاً! أنا أوك. اسألني عن المصابيح أو الشحن أو الإرجاع."
+    }
+  },
+  "knowledge": {
+    "faq_text": "Q: How long does shipping take?\nA: Orders ship within 2 business days. Standard delivery takes 3 to 7 business days after shipping.\n\nQ: What is your return policy?\nA: You can return unused items within 30 days of delivery for a full refund. Lamps must be returned in their original box.\n\nQ: Do your lamps come with bulbs?\nA: Yes. Every lamp includes a warm-white LED bulb (2700K). Replacement bulbs are sold separately.\n\nQ: Can I change or cancel my order?\nA: You can change or cancel an order until it ships. After that, use the return process.\n\nس: هل تشحنون خارج البلد؟\nج: نعم، نشحن دولياً إلى معظم الدول. تُحسب تكلفة الشحن الدولي عند الدفع.",
+    "documents": [
+      {
+        "title": "Product care",
+        "url": "",
+        "text": "# Wooden products\nWipe with a dry, soft cloth. Avoid water and direct sunlight. Apply furniture oil every six months.\n\n# Lamps\nUnplug before cleaning. Use a dry cloth on shades; fabric shades can be cleaned with a lint roller."
+      }
+    ]
+  },
+  "faqs": []
+}

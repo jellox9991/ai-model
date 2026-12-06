@@ -1,33 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis dashboard</title><link rel="stylesheet" href="styles.css"></head>
-<body>
-<nav class="nav"><a class="brand" href="./">Mentis</a><a href="admin.html">Dashboard</a><a href="test-embed/">Embed test page</a></nav>
-<main class="page">
-  <h1 style="margin-top:0">Dashboard</h1>
-  <p class="hint">Edits stay in this browser (local storage) until you publish. Nothing is uploaded.</p>
-  <div class="grid2">
-    <form id="editor" class="card" onsubmit="return false">
-      <div class="row"><div><label for="siteName">Site name</label><input id="siteName"></div><div><label for="slug">Config name (letters, digits, dashes)</label><input id="slug"></div></div>
-      <div class="row"><div><label for="siteUrl">Site URL</label><input id="siteUrl" placeholder="https://example.com"></div><div><label for="contact">How visitors reach you</label><input id="contact" placeholder="the contact page"></div></div>
-      <div class="row"><div><label for="asstName">Assistant name</label><input id="asstName"></div><div><label for="model">Model</label><select id="model"></select></div></div>
-      <label for="instructions">Assistant instructions</label><textarea id="instructions" class="field" rows="4"></textarea>
-      <div class="row"><div><label for="greetEn">Greeting (English)</label><input id="greetEn"></div><div><label for="greetAr">Greeting (Arabic)</label><input id="greetAr" dir="rtl"></div></div>
-      <label for="faqs">FAQ content</label>
-      <p class="hint" style="margin:0 0 6px">One entry per block, blank line between blocks. <code>Q:</code> question, <code>A:</code> answer, optional <code>URL:</code> source page. Arabic <code>س:</code> / <code>ج:</code> also works, or paste a JSON array.</p>
-      <textarea id="faqs" class="field" rows="16" dir="auto"></textarea>
-      <p><strong id="faqCount"></strong></p><ul id="warnings" class="warnlist"></ul>
-      <p class="row" style="flex:none"><button id="previewBtn" class="btn" type="button">Preview answers</button><button id="download" class="btn ghost" type="button">Download config JSON</button><button id="reset" class="btn ghost" type="button">Reset to sample</button></p>
-      <h3>Publish</h3>
-      <ol class="hint" style="line-height:1.7">
-        <li>Download the config JSON.</li>
-        <li>Commit it to <code id="publishPath"></code> in the GitHub repository. The Pages workflow redeploys automatically.</li>
-        <li>Paste one of these snippets into your site. The widget loads only the published config file you name.</li>
-      </ol>
-      <label for="embedScript">Floating chat button</label><div class="row"><textarea id="embedScript" class="field" rows="2" readonly></textarea><button id="copyScript" class="btn ghost" type="button" style="flex:none">Copy</button></div>
-      <label for="embedIframe">Inline iframe</label><div class="row"><textarea id="embedIframe" class="field" rows="3" readonly></textarea><button id="copyIframe" class="btn ghost" type="button" style="flex:none">Copy</button></div>
-    </form>
-    <div><div class="frame"><div id="preview"></div></div><p class="hint">The preview uses your unsaved draft. Click “Preview answers” after editing.</p></div>
-  </div>
-</main>
-<script type="module" src="js/admin.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Mentis Builder</title>
+<script>location.replace("builder.html" + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=builder.html"></head>
+<body><p>The dashboard moved to the <a href="builder.html">Builder</a>.</p></body></html>

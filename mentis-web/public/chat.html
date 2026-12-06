@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mentis Chat</title><link rel="stylesheet" href="styles.css"></head>
+<body class="app">
+<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html" aria-current="page">Chat</a><a href="builder.html">Builder</a><a href="studio.html">Model Studio</a></nav>
+<main class="chat-page">
+  <aside class="chat-side card">
+    <h1>Mentis Chat</h1>
+    <p class="hint">Ask anything in English or Arabic. The model runs in this browser: your messages are not sent to a server.</p>
+    <label for="model">Model</label><select id="model"></select>
+    <p class="hint" id="modelNote"></p>
+    <button id="newChat" class="btn ghost" type="button">New chat</button>
+    <h2>Try</h2>
+    <ul class="try">
+      <li><button type="button">Explain compound interest with a short example.</button></li>
+      <li><button type="button">Write a polite email asking a client to confirm a meeting.</button></li>
+      <li><button type="button" dir="rtl">ما الفرق بين الذكاء الاصطناعي والتعلم الآلي؟</button></li>
+      <li><button type="button">How long should I boil an egg?</button></li>
+    </ul>
+  </aside>
+  <section class="chat-main frame" id="chat"></section>
+</main>
+<script type="module" src="js/chat.js"></script></body></html>
