@@ -186,3 +186,15 @@ def test_secrets_redacted_in_timeline(client, tmp_path):
     agents.run_tool(task, "read_file", {"path": "conf.py"})
     saved = task.path.read_text()
     assert "zzzzzzzzzzzzzzzz" not in saved
+
+
+def test_arabic_pdf_mixed_numbers_in_reading_order():
+    from app.docs import extract_units, bm25_rank
+    pdf = Path(__file__).resolve().parent.parent / "eval" / "fixtures" / "arabic_report.pdf"
+    kind, units = extract_units(pdf, "arabic_report.pdf")
+    text = "\n".join(t for _, t in units)
+    assert "افتتحت الشركة فرعها في الرياض بتاريخ 15 مارس 2021." in text
+    assert "عام 2009 في مدينة جدة." in text
+    assert not any("ﹰ" <= c <= "﻿" for c in text)          # no presentation-form glyphs left
+    scores = bm25_rank("متى افتتحت الشركة فرعها في الرياض؟", [t for _, t in units])
+    assert units[max(range(len(units)), key=lambda i: scores[i])][0] == "p. 3"

@@ -49,6 +49,21 @@ def _read_text(path: Path) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
+_PRES_FORMS = re.compile("[\ufb50-\ufdff\ufe70-\ufeff]+")
+_ARABIC = re.compile("[\u0600-\u06ff]")
+_NUM_RUN = re.compile(r"([0-9\u0660-\u0669]+(?:[.,/:\-][0-9\u0660-\u0669]+)*)")
+
+
+def _visual_runs_to_logical(line: str) -> str:
+    """Reverse run order in an Arabic line that also holds numbers (e.g. '.2021 مارس15 افتتحت' ->
+    'افتتحت 15 مارس 2021.'). Lines without both Arabic and digits are returned unchanged."""
+    if not _ARABIC.search(line) or not _NUM_RUN.search(line):
+        return line
+    runs = [r.strip() for r in _NUM_RUN.split(line) if r.strip()]
+    out = " ".join(reversed(runs))
+    return re.sub(r"\s+([.,،؛:!?؟])", r"\1", out)
+
+
 def _pdf_units(path: Path) -> list[tuple[str, str]]:
     from pypdf import PdfReader
 
@@ -59,8 +74,12 @@ def _pdf_units(path: Path) -> list[tuple[str, str]]:
             txt = page.extract_text() or ""
         except Exception:  # damaged page: skip but keep numbering
             txt = ""
-        # pypdf often returns Arabic as presentation-form glyphs (U+FB50-FDFF, U+FE70-FEFF); fold to normal letters
-        txt = re.sub("[\ufb50-\ufdff\ufe70-\ufeff]+", lambda m: unicodedata.normalize("NFKC", m.group()), txt)
+        # pypdf often returns Arabic as presentation-form glyphs (U+FB50-FDFF, U+FE70-FEFF); fold to normal letters.
+        # Such PDFs were drawn in visual order, so mixed Arabic/number lines come out with their runs in
+        # left-to-right display order; put them back in reading order.
+        if _PRES_FORMS.search(txt):
+            txt = _PRES_FORMS.sub(lambda m: unicodedata.normalize("NFKC", m.group()), txt)
+            txt = "\n".join(_visual_runs_to_logical(line) for line in txt.split("\n"))
         txt = _clean(txt)
         if txt:
             units.append((f"p. {i}", txt))
