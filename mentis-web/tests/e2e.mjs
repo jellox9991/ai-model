@@ -29,6 +29,7 @@ try {
   await home.goto(SITE);
   check((await home.textContent("h1")).replace(/\s+/g, " ").includes("Build your own AI. Put it on your website."), "homepage headline");
   check((await home.locator(".tool h2").allTextContents()).join("|") === "Mentis Chat|Mentis Builder|Model Studio", "homepage shows the three tools");
+  check((await home.locator(".tool .pill").allTextContents()).every((x) => x === "Available"), "homepage: all three tools available");
   check((await home.locator(".sample h3").count()) === 3, "homepage shows three samples (store, portfolio, Base Design)");
   await home.waitForTimeout(1200);
   await home.screenshot({ path: `${SHOTS}/home.png` });
@@ -88,6 +89,61 @@ try {
   await b.click("#preview .m-send");
   await b.waitForFunction(() => !window.mentis.busy && /tune-up takes 2 days/.test(document.querySelector("#preview .m-msg:last-child").textContent), null, { timeout: 20000 });
   check(true, "builder preview answers from the pasted FAQ");
+
+  // 3b. Model Studio: goal → examples (from the Builder + new ones) → train kit → compare → export
+  const st = await ctx.newPage();
+  await st.goto(SITE + "studio.html?mock=1");
+  await st.evaluate(() => localStorage.removeItem("mentis.studio.v1"));
+  await st.reload();
+  await st.fill("#behavior", "answer-first-bikes");
+  await st.fill("#goal", "Base model opens with a long preamble before answering shop questions.");
+  await st.fill("#approver", "Test Owner");
+  await st.click('[data-go="examples"]');
+  st.once("dialog", (d) => d.accept());
+  await st.click("#fromBuilder");
+  await st.waitForFunction(() => window.studio.ds.examples.length === 2);
+  check(true, "studio: imported the Builder assistant's 2 FAQs as examples");
+  const topics = ["chain cleaning", "tyre pressure", "brake pads", "gear tuning", "saddle height", "wheel truing", "light batteries", "frame sizes", "lock types", "helmet fit", "rain gear", "kids bikes", "spoke repair", "pedal swap", "bell fitting"];
+  for (const tp of topics) {
+    await st.click("#addEx");
+    const last = st.locator("#examples .ex").last();
+    await last.locator(".ex-q").fill(`What should I know about ${tp} for my bike?`);
+    await last.locator(".ex-a").fill(`For ${tp}: here is the short, direct answer.`);
+  }
+  check(/not approved/.test(await st.textContent("#problems")) && /At least 10 approved training/.test(await st.textContent("#problems")), "studio: validation lists what's missing before approval");
+  st.once("dialog", (d) => d.accept());
+  await st.click("#approveAll");
+  const stats = await st.evaluate(() => { const v = window.studio.ds.examples; return { n: v.length, held: v.filter((e) => e.split === "heldout").length, ok: v.filter((e) => e.approved).length }; });
+  check(stats.n === 17 && stats.ok === 17 && stats.held >= 3, `studio: 17 examples approved (${stats.held} held-out)`);
+  // edit after approval needs re-approval
+  await st.locator("#examples .ex").first().locator(".ex-a").fill("Edited answer.");
+  check(!(await st.evaluate(() => window.studio.ds.examples[0].approved)), "studio: editing an approved answer clears its approval");
+  await st.locator("#examples .ex").first().locator(".ex-ok").check();
+  // make sure there are at least 5 held-out
+  const ex = st.locator("#examples .ex");
+  for (let i = 0, held = stats.held; held < 5; i++) { const sel = ex.nth(i).locator(".ex-split"); if ((await sel.inputValue()) === "train") { await sel.selectOption("heldout"); held++; } }
+  await st.click('[data-go="train"]');
+  check(/Ready: \d+ training and \d+ held-out/.test(await st.textContent("#trainBlock")), "studio: training kit ready");
+  const [nbDl] = await Promise.all([st.waitForEvent("download"), st.click("#dlNotebook")]);
+  const nb = JSON.parse(readFileSync(await nbDl.path(), "utf8"));
+  check(nbDl.suggestedFilename() === "mentis-answer-first-bikes.ipynb" && nb.cells.length >= 8 && /e-bike drivetrains/.test(JSON.stringify(nb)) && /Edited answer/.test(JSON.stringify(nb)), "studio: Colab notebook download embeds the approved examples");
+  await st.screenshot({ path: `${SHOTS}/studio-train.png` });
+  await st.click('[data-go="compare"]');
+  await st.click("#runCmp");
+  await st.waitForFunction(() => document.getElementById("cmpStatus").textContent === "Done.", null, { timeout: 30000 });
+  check((await st.locator("#cmpTable tbody tr").count()) >= 5 && /Overlap with your reference/.test(await st.textContent("#cmpSummary")), "studio: in-browser comparison (mock models) scores every held-out question");
+  const held = await st.evaluate(() => window.studio.comparison.scored.slice(0, 2).map((r) => ({ id: r.id, question: r.question, reference: r.reference })));
+  const fake = { behavior: "answer-first-bikes", base_model: "Qwen/Qwen2.5-1.5B-Instruct", results: held.map((h) => ({ ...h, base: "Great question! Let me explain in detail... I can't help with that.", tuned: h.reference })) };
+  await st.setInputFiles("#cmpFile", { name: "comparison.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fake)) });
+  await st.waitForFunction(() => window.studio.comparison?.source === "colab");
+  const sum = await st.evaluate(() => window.studio.comparison.summary);
+  check(sum.tuned.overlap > sum.original.overlap && sum.original.refusals === 2 && sum.tuned.refusals === 0, "studio: comparison.json from Colab is scored (refusals and overlap)");
+  await st.screenshot({ path: `${SHOTS}/studio-compare.png`, fullPage: true });
+  await st.click('[data-go="export"]');
+  check(/ADAPTER \.\/adapter\.gguf/.test(await st.textContent("#modelfile")) && /FROM qwen2\.5:1\.5b-instruct/.test(await st.textContent("#modelfile")), "studio: Ollama Modelfile for the adapter");
+  const [rep] = await Promise.all([st.waitForEvent("download"), st.click("#dlReport")]);
+  check(/\| Unnecessary refusals \| 2 \| 0 \|/.test(readFileSync(await rep.path(), "utf8")), "studio: comparison report export");
+  await st.screenshot({ path: `${SHOTS}/studio-export.png` });
 
   // 4. The published embed on a separate site (different origin)
   const e = await ctx.newPage();

@@ -45,13 +45,28 @@ export function pickModelId(requested, support) {
 export class WebLLMEngine {
   constructor() { this.engine = null; this.modelId = null; }
 
-  async load(modelId, onProgress) {
+  // custom = { url, baseId } loads fine-tuned MLC weights from `url`, reusing the base model's WebGPU library.
+  async load(modelId, onProgress, custom = null) {
     if (this.engine && this.modelId === modelId) return;
-    const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-    this.engine = await CreateWebWorkerMLCEngine(worker, modelId, {
+    await this.unload();
+    let appConfig;
+    if (custom) {
+      const base = prebuiltAppConfig.model_list.find((m) => m.model_id === custom.baseId);
+      if (!base) throw new Error(`Unknown base model ${custom.baseId}`);
+      appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list, { ...base, model_id: modelId, model: custom.url }] };
+    }
+    this.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    this.engine = await CreateWebWorkerMLCEngine(this.worker, modelId, {
+      appConfig,
       initProgressCallback: (r) => onProgress({ progress: r.progress, text: r.text, timeElapsed: r.timeElapsed }),
     });
     this.modelId = modelId;
+  }
+
+  async unload() {
+    try { await this.engine?.unload(); } catch { /* ignore */ }
+    this.worker?.terminate();
+    this.engine = null; this.worker = null; this.modelId = null;
   }
 
   async *stream(messages, { maxTokens = 400, temperature = 0.3 } = {}) {
@@ -99,6 +114,7 @@ export class MockEngine {
     yield { type: "usage", usage: { completion_tokens: n, prompt_tokens: Math.round(ctx.length / 4) } };
   }
   stop() { this.stopped = true; }
+  async unload() { this.modelId = null; }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

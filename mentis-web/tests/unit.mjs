@@ -5,6 +5,7 @@ import { compileKnowledge, knowledgeText } from "../src/knowledge.js";
 import { encodeConfig, decodeConfig } from "../src/share.js";
 import { isRefusal, unsupportedSpecifics, grade, buildTestSet } from "../src/checks.js";
 import { buildSystemPrompt } from "../src/prompts.js";
+import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml } from "../src/studio-lib.js";
 
 let n = 0; const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log("PASS ", name); }, (e) => { console.log("FAIL ", name, "\n   ", e.message); process.exitCode = 1; });
 
@@ -55,5 +56,41 @@ await t("prompt: general scope has behavior rules, no content block", () => {
   assert.match(p, /Lead with the answer/); assert.doesNotMatch(p, /\nEntries:\n/);
   const s = buildSystemPrompt({ assistant: { scope: "content_first" }, site: { name: "Shop" }, faqs: [{}] }, [{ faq: { q: "Hours", a: "9-5" } }]);
   assert.match(s, /\[1\] Hours\n9-5/); assert.match(s, /must come from the entries/);
+});
+const mk = (n, held = 3, extra = {}) => ({ base: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", behavior: "answer-first", goal: "too wordy", approver: "Me", epochs: 3,
+  examples: Array.from({ length: n + held }, (_, i) => ({ id: `e${i}`, prompt: `Distinct question ${i} about topic ${"abcdefghijklmnopqrstuvwxyz"[i % 26]}${i}?`, answer: `Answer ${i}.`, split: i < n ? "train" : "heldout", approved: true, approved_at: "2026-12-06" })), ...extra });
+await t("studio: validation requires behavior, approver, 10 train, 5 held-out", () => {
+  const v = validate(mk(4, 2, { behavior: "", approver: "" }));
+  assert.equal(v.errors.length, 4);
+  assert.deepEqual(validate(mk(12, 5)).errors, []);
+});
+await t("studio: unapproved and duplicate rows are skipped", () => {
+  const d = mk(12, 5); d.examples[0].approved = false; d.examples.push({ ...d.examples[1], id: "dup" });
+  const v = validate(d); assert.equal(v.stats.train, 11); assert.ok(v.warnings.some((w) => /not approved/.test(w)) && v.warnings.some((w) => /duplicate/.test(w)));
+});
+await t("studio: train/held-out leak is an error (rephrased question)", () => {
+  assert.ok(nearDuplicate("How long does shipping to Kuwait take?", "how long does shipping to kuwait take"));
+  assert.ok(!nearDuplicate("How long does shipping take?", "Can I return a lamp?"));
+  const d = mk(12, 5); d.examples[13].prompt = d.examples[0].prompt + "!";
+  assert.ok(validate(d).errors.some((e) => /Leak/.test(e)));
+});
+await t("studio: rows use the finetune/ JSONL schema", () => {
+  const r = toRow({ id: "x", prompt: "Q", answer: "A", system: "S", split: "train", approved: true, approved_at: "2026-12-06" }, { behavior: "b", approver: "Me" });
+  assert.deepEqual(r.messages.map((m) => m.role), ["system", "user", "assistant"]);
+  assert.equal(r.approved_by, "Me"); assert.equal(r.behavior, "b"); assert.equal(r.split, "train");
+  assert.equal(toRow({ id: "y", prompt: "Q", answer: "A", split: "train", approved: false }, { behavior: "b", approver: "Me" }).approved_by, "");
+});
+await t("studio: comparison scoring", () => {
+  const ex = { prompt: "How long is shipping?", answer: "Shipping takes 3 to 7 business days." };
+  const good = scoreAnswer(ex, "Shipping takes 3 to 7 business days."), bad = scoreAnswer(ex, "I'm sorry, I can't help with that. Call 555-123-4567.");
+  assert.ok(good.overlap > 0.9 && !good.refused && !good.invented.length);
+  assert.ok(bad.overlap < 0.3 && bad.refused && bad.invented.length === 1);
+});
+await t("studio: notebook embeds data and config targets the behavior", () => {
+  const d = mk(12, 5), v = validate(d);
+  const nb = notebook(d, v.train.map((e) => toRow(e, d)), v.heldout.map((e) => toRow(e, d)));
+  const src = nb.cells.map((c) => c.source.join("")).join("\n");
+  assert.equal(nb.nbformat, 4); assert.match(src, /BASE = "Qwen\/Qwen2.5-1.5B-Instruct"/); assert.match(src, /Distinct question 0/); assert.match(src, /mlc_llm convert_weight/);
+  assert.match(configYaml(d), /target_behavior: "answer-first"/);
 });
 console.log(`\n${n} passed`);

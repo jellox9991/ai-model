@@ -12,7 +12,7 @@ Its promise is **direct answers, and useful help when the question is incomplete
 |---|---|---|
 | **Mentis Chat**: general questions in English or Arabic | Available | `chat.html` |
 | **Mentis Builder**: model, name, instructions, pages and FAQs, test, publish | Available | `builder.html` (`admin.html` redirects here) |
-| **Model Studio**: fine-tune, compare with the original, export the adapter | Coming next | `studio.html`, plan only. Training scripts are in `../finetune/` |
+| **Model Studio**: fine-tune, compare with the original, export the adapter | Available | `studio.html` |
 
 The first-release flow is: open Mentis → chat → create an assistant → test it → copy the embed.
 
@@ -37,6 +37,31 @@ The Builder's **Test** step (`src/checks.js`) checks both failure modes on the s
 - **Made-up specifics:** prices, percentages, phone numbers, emails, links, years or durations in the answer that aren't in the content.
 
 The test set is built from the assistant itself: three of its own FAQ questions, two ordinary questions, and one or two questions whose answers aren't in the content. You can add your own questions.
+
+## Model Studio
+
+WebLLM runs models but can't train them, and GitHub Pages has no GPU server. So Studio handles everything around training in the browser, and the training itself runs on a GPU you control.
+
+1. **Goal:** pick a base model and name one behavior to improve, with the gap you measured. Studio steers prompt-level fixes to the Builder.
+   - Browser-sized bases: Qwen2.5 1.5B or 0.5B (Apache-2.0).
+   - Qwen3 8B is offered for the local app and Ollama.
+2. **Examples:** write question/answer pairs, or draft answers with the base model and edit them.
+   - You can import JSONL or your Builder assistant's FAQs.
+   - Mark about 1 in 5 as held-out, then approve them. Editing an approved answer clears its approval.
+   - Validation uses the same rules as `finetune/validate_data.py`: approval, duplicates, train/held-out leaks (3-gram Jaccard ≥ 0.6 or containment), and at least 10 train and 5 held-out rows.
+3. **Train:**
+   - **Colab notebook (free T4):** your examples are embedded in it. It trains a LoRA adapter with the loss on answers only, compares base vs adapter on the held-out questions, and downloads `adapter.zip` and `comparison.json`. An optional last cell merges the adapter, converts it to WebLLM format and uploads it to your Hugging Face repo.
+   - **Training kit for your own GPU:** `train.jsonl`, `heldout.jsonl` and `config.yaml` for `finetune/train_qlora.py`.
+4. **Compare:** upload the notebook's `comparison.json`, or run both models in the browser on the held-out set. A fine-tuned model in WebLLM format reuses the base model's WebGPU library. Each answer is scored on:
+   - word overlap with your reference answer
+   - unnecessary refusals
+   - made-up specifics
+5. **Export:**
+   - the Ollama Modelfile, plus the `convert_lora_to_gguf.py` step that Qwen adapters need
+   - PEFT/merge notes for your own server
+   - `train.jsonl` / `heldout.jsonl`, the project JSON and a Markdown comparison report
+
+The exported data passes `finetune/validate_data.py`, and its config passes `train_qlora.py --dry-run`. The notebook's training and MLC conversion haven't been run on a GPU yet.
 
 ## Publishing
 
