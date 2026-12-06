@@ -17,7 +17,7 @@ function start() {
     assistant: { name: "Mentis Chat", scope: "general", model: sel.value, instructions: CHAT_INSTRUCTIONS,
       greeting: { en: "Hi, I'm Mentis. Ask me anything.", ar: "مرحباً، أنا منتس. اسألني أي شيء." } },
     faqs: [],
-  }, { mock, panelOpen: innerWidth > 1100 });
+  }, { mock, panelOpen: innerWidth > 1100, research: () => $("research").checked });
 }
 sel.onchange = () => { localStorage.setItem("mentis.chat.model", sel.value); start(); };
 $("newChat").onclick = start;
