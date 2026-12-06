@@ -13,3 +13,6 @@ eval/results/raw/
 
 mentis-web/node_modules/
 mentis-web/dist/
+finetune/data/heldout/*.jsonl
+!finetune/data/heldout/.gitkeep
+.venv-train/

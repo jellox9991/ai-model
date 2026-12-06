@@ -195,5 +195,6 @@ Write-Host ""
 Write-Host "Setup complete." -ForegroundColor Green
 Write-Host "Launch My AI with:   .\start.ps1      (or double-click start.bat)"
 Write-Host "Then open:           http://127.0.0.1:8765"
-Write-Host "Optional offline check (after disconnecting the internet):  .\scripts\offline_check.ps1"
+Write-Host "Optional offline check (run it again with the internet disconnected):"
+Write-Host "  powershell -ExecutionPolicy Bypass -File .\scripts\offline_check.ps1"
 exit 0

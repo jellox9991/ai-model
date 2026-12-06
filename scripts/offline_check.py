@@ -207,6 +207,11 @@ def main(argv=None) -> int:
     ap.add_argument("--task-timeout", type=float, default=900, help="Seconds to wait for the Project-mode task.")
     ap.add_argument("--keep", action="store_true", help="Keep the temporary folders for inspection.")
     a = ap.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # never crash on a console that can't show Arabic etc.
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
     try:
         import httpx
@@ -288,7 +293,7 @@ def main(argv=None) -> int:
             res.add("FAIL", "Direct chat streams an answer", err or ("no tokens" if not answer.strip() else "stream did not end"))
         else:
             res.add("PASS", "Direct chat streams an answer",
-                    f"{len(answer)} chars in {time.time() - t0:.1f}s: {answer.strip()[:80]!r}")
+                    f"{len(answer)} chars in {time.time() - t0:.1f}s: {ascii(answer.strip()[:80])}")
 
         # ---- (c) Project mode
         try:
