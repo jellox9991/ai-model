@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mentis Website AI — on-device FAQ assistant</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<nav class="nav"><a class="brand" href="./">Mentis</a><a href="admin.html">Dashboard</a><a href="test-embed/">Embed test page</a><a href="sample-site/">Sample source pages</a></nav>
+<main class="page">
+  <section class="hero"><h1>Website AI that runs on your visitor's device</h1>
+  <p>Mentis answers questions from the FAQ you publish. The model runs in the visitor's browser through WebGPU, so there is no AI server and no API key. Answers link back to your source pages. English and Arabic.</p></section>
+  <div class="grid2">
+    <div class="card">
+      <h2 style="margin-top:0">How it works</h2>
+      <ol class="hint" style="font-size:14px;line-height:1.7;color:#334155">
+        <li>The visitor asks a question. Mentis finds the closest FAQ entries in the browser.</li>
+        <li>On first use the browser downloads a small open-weight model (Qwen2.5 1.5B, Apache-2.0) and caches it.</li>
+        <li>The model writes a short answer from those entries only, citing them like [1].</li>
+        <li>The Activity panel shows the download, loading, sources used and streaming speed.</li>
+      </ol>
+      <p class="hint">Needs a browser with WebGPU, such as recent desktop Chrome or Edge, and roughly 2 GB of free GPU memory. Without WebGPU, Mentis still shows the closest FAQ answers without AI.</p>
+      <h3>Add it to your site</h3>
+      <pre id="snippet"></pre>
+      <p><a class="btn" href="admin.html">Open the dashboard</a> <a class="btn ghost" href="test-embed/">See it embedded</a></p>
+      <p class="hint">Demo content: the Base Design FAQs here are samples about villa quantity takeoffs, not official company information.</p>
+    </div>
+    <div class="frame"><iframe src="widget.html?config=base-design" title="Mentis demo chat"></iframe></div>
+  </div>
+</main>
+<script>document.getElementById("snippet").textContent='<script src="'+new URL(".",location.href).href+'embed.js" data-config="base-design" async><\/script>';</script>
+</body></html>

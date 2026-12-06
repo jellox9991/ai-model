@@ -1,0 +1,98 @@
+// Model engine: WebGPU capability check, WebLLM in a Web Worker, and a mock engine for tests (?mock=1).
+import { CreateWebWorkerMLCEngine, prebuiltAppConfig } from "@mlc-ai/web-llm";
+
+export const MODELS = [
+  { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 1.5B Instruct (default)", license: "Apache-2.0" },
+  { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", label: "Qwen2.5 0.5B Instruct (light)", license: "Apache-2.0" },
+  { id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-3B-Instruct-q4f32_1-MLC", label: "Qwen2.5 3B Instruct (better, larger)", license: "Qwen Research License (non-commercial)" },
+];
+export const DEFAULT_MODEL = MODELS[0].id;
+
+export function modelInfo(id) {
+  const rec = prebuiltAppConfig.model_list.find((m) => m.model_id === id);
+  return rec ? { vramMB: Math.round(rec.vram_required_MB), url: rec.model } : null;
+}
+
+export async function detectSupport() {
+  const info = { ok: false, reason: null, f16: false, adapter: null, browser: navigator.userAgent };
+  if (!window.isSecureContext) { info.reason = "insecure"; return info; }
+  if (!("gpu" in navigator)) { info.reason = "no-webgpu"; return info; }
+  let adapter = null;
+  try { adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); } catch { /* ignore */ }
+  if (!adapter) { info.reason = "no-adapter"; return info; }
+  info.f16 = adapter.features.has("shader-f16");
+  try {
+    const ai = adapter.info || (adapter.requestAdapterInfo ? await adapter.requestAdapterInfo() : null);
+    if (ai) info.adapter = [ai.vendor, ai.architecture, ai.description].filter(Boolean).join(" ");
+  } catch { /* ignore */ }
+  info.maxBufferMB = Math.round((adapter.limits.maxBufferSize || 0) / 2 ** 20);
+  info.deviceMemoryGB = navigator.deviceMemory || null;
+  info.ok = true;
+  return info;
+}
+
+export const UNSUPPORTED_TEXT = {
+  "insecure": "This page must be opened over HTTPS (or localhost) to use on-device AI.",
+  "no-webgpu": "Your browser does not expose WebGPU, which the on-device AI needs. Use a recent desktop Chrome or Edge (version 113 or newer). Some other browsers support WebGPU only in newer versions or behind a setting.",
+  "no-adapter": "Your browser supports WebGPU but found no usable graphics adapter. Update your graphics driver, turn on hardware acceleration in browser settings, or try another device.",
+};
+
+export function pickModelId(requested, support) {
+  const m = MODELS.find((x) => x.id === requested || x.f32 === requested) || MODELS[0];
+  return support && support.f16 ? m.id : m.f32; // devices without shader-f16 need the f32 build
+}
+
+export class WebLLMEngine {
+  constructor() { this.engine = null; this.modelId = null; }
+
+  async load(modelId, onProgress) {
+    if (this.engine && this.modelId === modelId) return;
+    const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    this.engine = await CreateWebWorkerMLCEngine(worker, modelId, {
+      initProgressCallback: (r) => onProgress({ progress: r.progress, text: r.text, timeElapsed: r.timeElapsed }),
+    });
+    this.modelId = modelId;
+  }
+
+  async *stream(messages, { maxTokens = 400, temperature = 0.3 } = {}) {
+    const chunks = await this.engine.chat.completions.create({
+      messages, stream: true, temperature, top_p: 0.9, max_tokens: maxTokens, stream_options: { include_usage: true },
+    });
+    for await (const c of chunks) {
+      const delta = c.choices?.[0]?.delta?.content;
+      if (delta) yield { type: "token", text: delta };
+      if (c.usage) yield { type: "usage", usage: c.usage };
+    }
+  }
+
+  stop() { if (this.engine) this.engine.interruptGenerate(); }
+}
+
+// Deterministic stand-in used by automated tests and ?mock=1: simulates download/loading, then streams
+// the best-matching FAQ answer. It never pretends to be the real model: answers are prefixed "[mock]".
+export class MockEngine {
+  constructor() { this.stopped = false; this.modelId = null; }
+  async load(modelId, onProgress) {
+    const steps = [["Fetching param cache", 0.1], ["Fetching param cache", 0.45], ["Fetching param cache", 0.8], ["Loading model onto GPU", 0.95], ["Finish loading", 1]];
+    for (const [text, progress] of steps) { await sleep(120); onProgress({ progress, text: `${text} [${Math.round(progress * 100)}%] (mock)` }); }
+    this.modelId = modelId;
+  }
+  async *stream(messages) {
+    this.stopped = false;
+    const ctx = messages[0].content;
+    const m = ctx.match(/\[1\][^\n]*\nA: ([\s\S]*?)(?:\n\[2\]|\n\n|$)/);
+    const user = messages[messages.length - 1].content;
+    const ar = /[؀-ۿ]/.test(user);
+    const text = m ? `[mock] ${m[1].trim()} [1]` : (ar ? "[mock] لا تغطي الأسئلة الشائعة هذا السؤال." : "[mock] The FAQ doesn't cover that.");
+    let n = 0;
+    for (const w of text.split(/(\s+)/)) {
+      if (this.stopped) return;
+      await sleep(25); n++;
+      yield { type: "token", text: w };
+    }
+    yield { type: "usage", usage: { completion_tokens: n, prompt_tokens: Math.round(ctx.length / 4) } };
+  }
+  stop() { this.stopped = true; }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

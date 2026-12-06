@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "slug": "base-design",
+  "demo": true,
+  "site": {
+    "name": "Base Design (demo)",
+    "url": "sample-site/index.html",
+    "contact": "the contact page",
+    "default_lang": null
+  },
+  "assistant": {
+    "name": "Mentis",
+    "model": "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "instructions": "You are Mentis, the website assistant for Base Design, a quantity surveying service that prepares villa quantity takeoffs and Bills of Quantities. Be friendly, precise and brief.",
+    "greeting": {
+      "en": "Hi, I'm Mentis. Ask me about villa quantity takeoffs: what we need, what's included, and what you receive.",
+      "ar": "مرحباً، أنا منتس. اسألني عن حصر كميات الفلل: ما نحتاجه، وما يشمله العمل، وما ستستلمه."
+    }
+  },
+  "faqs": [
+    {
+      "id": "en-1",
+      "q": "What is a quantity takeoff for a villa?",
+      "a": "A quantity takeoff measures every item needed to build the villa from the drawings: concrete, reinforcement steel, blockwork, plaster, waterproofing, tiles, paint, doors, windows and so on. The quantities are organised into a Bill of Quantities (BOQ) that contractors can price.",
+      "url": "sample-site/index.html#what-is-takeoff",
+      "lang": "en"
+    },
+    {
+      "id": "en-2",
+      "q": "Which drawings do you need to start a villa takeoff?",
+      "a": "Send the architectural drawings (plans, sections, elevations) and the structural drawings (foundations, columns, beams, slabs and their schedules). MEP drawings are needed only if you want MEP quantities. DWG files give the most accurate results; clear, scaled PDFs also work.",
+      "url": "sample-site/index.html#inputs",
+      "lang": "en"
+    },
+    {
+      "id": "en-3",
+      "q": "What is included in a standard villa takeoff?",
+      "a": "A standard takeoff covers substructure (excavation, backfill, plain and reinforced concrete for footings and neck columns), superstructure (columns, beams, slabs, stairs), blockwork, plaster, screed, waterproofing and insulation, and finishes such as tiles, paint and false ceilings. External works and MEP can be added on request.",
+      "url": "sample-site/index.html#scope",
+      "lang": "en"
+    },
+    {
+      "id": "en-4",
+      "q": "How long does a villa takeoff take?",
+      "a": "Sample answer: a typical ground plus first floor villa takes about 3 to 5 working days once complete drawings are received. Larger villas, or drawings that need clarification, take longer. Replace this with your real turnaround times.",
+      "url": "sample-site/index.html#timeline",
+      "lang": "en"
+    },
+    {
+      "id": "en-5",
+      "q": "What format is the BOQ delivered in?",
+      "a": "The BOQ is delivered as an Excel workbook with item descriptions, units, quantities and a reference to the drawing each quantity came from. A PDF copy and marked-up drawings showing what was measured can be included.",
+      "url": "sample-site/index.html#deliverables",
+      "lang": "en"
+    },
+    {
+      "id": "en-6",
+      "q": "Which measurement standard do you follow?",
+      "a": "Quantities follow the measurement standard you specify, for example POMI or NRM2. If no standard is specified, the method used is stated in the BOQ notes so the quantities can be checked.",
+      "url": "sample-site/index.html#standards",
+      "lang": "en"
+    },
+    {
+      "id": "en-7",
+      "q": "Do you calculate reinforcement steel (rebar) quantities?",
+      "a": "Yes. Rebar is calculated from the structural drawings and bar schedules, by bar diameter and element, including laps and bends. If bar schedules are missing, steel is estimated from kg per cubic metre ratios and clearly marked as an estimate.",
+      "url": "sample-site/index.html#rebar",
+      "lang": "en"
+    },
+    {
+      "id": "en-8",
+      "q": "Do you price the BOQ or only measure quantities?",
+      "a": "Sample answer: the standard service measures quantities only. Pricing with current local rates is available as an additional service. Replace this with your real offer.",
+      "url": "sample-site/index.html#pricing",
+      "lang": "en"
+    },
+    {
+      "id": "en-9",
+      "q": "How much does a villa takeoff cost?",
+      "a": "This sample FAQ does not list prices. Fees depend on the villa size, the number of floors and the scope. Send your drawings to receive a quotation.",
+      "url": "sample-site/index.html#pricing",
+      "lang": "en"
+    },
+    {
+      "id": "en-10",
+      "q": "Can you revise the quantities when the drawings change?",
+      "a": "Yes. When revised drawings are issued, the changed areas are re-measured and the BOQ is updated with a revision note listing what changed.",
+      "url": "sample-site/index.html#revisions",
+      "lang": "en"
+    },
+    {
+      "id": "en-11",
+      "q": "How do I send my drawings?",
+      "a": "Upload the drawings through the contact page or email them, and include the villa location, number of floors and the scope you need (structure only, finishes, or full BOQ).",
+      "url": "sample-site/index.html#contact",
+      "lang": "en"
+    },
+    {
+      "id": "ar-1",
+      "q": "ما هو حصر الكميات للفيلا؟",
+      "a": "حصر الكميات هو قياس كل البنود اللازمة لبناء الفيلا من المخططات: الخرسانة وحديد التسليح والطابوق واللياسة والعزل والبلاط والدهان والأبواب والنوافذ وغيرها، ثم تنظيمها في جدول كميات (BOQ) يمكن للمقاولين تسعيره.",
+      "url": "sample-site/index.html#what-is-takeoff",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-2",
+      "q": "ما المخططات المطلوبة لبدء حصر كميات فيلا؟",
+      "a": "نحتاج المخططات المعمارية (المساقط والقطاعات والواجهات) والمخططات الإنشائية (الأساسات والأعمدة والجسور والبلاطات وجداولها). مخططات الكهرباء والميكانيك مطلوبة فقط إذا أردت كمياتها. ملفات DWG تعطي أدق النتائج، وملفات PDF الواضحة بمقياس رسم مقبولة أيضاً.",
+      "url": "sample-site/index.html#inputs",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-3",
+      "q": "ماذا يشمل حصر الكميات القياسي للفيلا؟",
+      "a": "يشمل أعمال ما تحت الأرض (الحفر والردم والخرسانة العادية والمسلحة للقواعد والرقاب)، والهيكل (الأعمدة والجسور والبلاطات والدرج)، والطابوق واللياسة والمدّة والعزل المائي والحراري، والتشطيبات مثل البلاط والدهان والأسقف المعلقة. يمكن إضافة الأعمال الخارجية والكهروميكانيكية عند الطلب.",
+      "url": "sample-site/index.html#scope",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-4",
+      "q": "كم يستغرق حصر كميات الفيلا؟",
+      "a": "إجابة نموذجية: فيلا أرضي وأول تستغرق عادة من 3 إلى 5 أيام عمل بعد استلام المخططات كاملة. الفلل الأكبر أو المخططات التي تحتاج توضيحاً تستغرق وقتاً أطول. استبدل هذا بمددك الفعلية.",
+      "url": "sample-site/index.html#timeline",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-5",
+      "q": "بأي صيغة يتم تسليم جدول الكميات؟",
+      "a": "يُسلَّم جدول الكميات كملف Excel يتضمن وصف البند والوحدة والكمية ومرجع المخطط الذي أُخذت منه الكمية. يمكن إرفاق نسخة PDF ومخططات مُعلَّمة توضح ما تم قياسه.",
+      "url": "sample-site/index.html#deliverables",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-6",
+      "q": "هل تحسبون كميات حديد التسليح؟",
+      "a": "نعم. يُحسب الحديد من المخططات الإنشائية وجداول التسليح حسب القطر والعنصر، شاملاً التراكبات والثنيات. إذا لم تتوفر جداول التسليح يُقدَّر الحديد بنسب كغم لكل متر مكعب ويُوضَّح أنه تقدير.",
+      "url": "sample-site/index.html#rebar",
+      "lang": "ar"
+    },
+    {
+      "id": "ar-7",
+      "q": "كم تكلفة حصر كميات فيلا؟",
+      "a": "هذه الأسئلة النموذجية لا تتضمن أسعاراً. تعتمد الأتعاب على مساحة الفيلا وعدد الطوابق ونطاق العمل. أرسل مخططاتك لتحصل على عرض سعر.",
+      "url": "sample-site/index.html#pricing",
+      "lang": "ar"
+    }
+  ]
+}

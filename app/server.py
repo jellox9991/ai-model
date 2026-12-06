@@ -106,7 +106,7 @@ def create_app() -> FastAPI:
         chat = store.get_chat(cid)
         if not chat:
             raise HTTPException(404, "Chat not found")
-        return {**chat, "messages": store.list_messages(cid), "documents": store.list_documents(cid)}
+        return {**chat, "messages": store.list_messages(cid), "documents": [{k: v for k, v in d.items() if k != "stored_path"} for d in store.list_documents(cid)]}
 
     @app.patch("/api/chats/{cid}")
     async def rename_chat(cid: str, request: Request):
@@ -295,7 +295,7 @@ def create_app() -> FastAPI:
             yield b"retry: 1500\n\n"
             idle = 0.0
             while True:
-                if await request.is_disconnected():
+                if await request.is_disconnected() or tid not in agents.tasks:
                     return
                 evs = t.events_after(after)
                 for ev in evs:

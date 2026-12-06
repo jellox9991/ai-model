@@ -10,3 +10,6 @@ finetune/data/approved/*.jsonl
 !finetune/data/approved/.gitkeep
 eval/results/raw/
 .pytest_cache/
+
+mentis-web/node_modules/
+mentis-web/dist/

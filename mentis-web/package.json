@@ -1,0 +1,19 @@
+{
+  "name": "mentis-web",
+  "version": "1.0.0",
+  "description": "Mentis Website AI: FAQ assistant that runs in the visitor browser with WebLLM",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "python3 -m http.server -d dist 8080",
+    "test": "node tests/e2e.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@mlc-ai/web-llm": "0.2.89"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}
