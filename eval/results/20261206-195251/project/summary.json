@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "started": "2026-12-06 19:54:24",
+    "temperature": 0.0,
+    "seed": 42,
+    "approve": false,
+    "models": [
+      "mock"
+    ],
+    "modes": [
+      "direct",
+      "project"
+    ],
+    "skipped": {},
+    "ollama_ps": {},
+    "data_dir": "/tmp/claude-0/s/558385316488/scratchpad/mockdata.Ocuz",
+    "temp_root": "/tmp/myai_eval_proj_xfz5pzza"
+  },
+  "aggregate": {
+    "mock|direct": {
+      "model": "mock",
+      "mode": "direct",
+      "n": 3,
+      "completed": 0,
+      "latency_avg": 1.37,
+      "vram_peak_mb": null
+    },
+    "mock|project": {
+      "model": "mock",
+      "mode": "project",
+      "n": 3,
+      "completed": 3,
+      "latency_avg": 5.02,
+      "vram_peak_mb": null
+    }
+  }
+}
