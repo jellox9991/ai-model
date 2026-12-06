@@ -56,11 +56,16 @@ export class WebLLMEngine {
       appConfig = { ...prebuiltAppConfig, model_list: [...prebuiltAppConfig.model_list, { ...base, model_id: modelId, model: custom.url }] };
     }
     this.worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
-    this.engine = await CreateWebWorkerMLCEngine(this.worker, modelId, {
-      appConfig,
-      initProgressCallback: (r) => onProgress({ progress: r.progress, text: r.text, timeElapsed: r.timeElapsed }),
-    });
-    this.modelId = modelId;
+    try {
+      this.engine = await CreateWebWorkerMLCEngine(this.worker, modelId, {
+        appConfig,
+        initProgressCallback: (r) => onProgress({ progress: r.progress, text: r.text, timeElapsed: r.timeElapsed }),
+      });
+      this.modelId = modelId;
+    } catch (error) {
+      await this.unload();
+      throw error;
+    }
   }
 
   async unload() {
@@ -70,6 +75,7 @@ export class WebLLMEngine {
   }
 
   async *stream(messages, { maxTokens = 400, temperature = 0.3 } = {}) {
+    this.stopped = false;
     const chunks = await this.engine.chat.completions.create({
       messages, stream: true, temperature, top_p: 0.9, max_tokens: maxTokens, stream_options: { include_usage: true },
     });
@@ -80,7 +86,7 @@ export class WebLLMEngine {
     }
   }
 
-  stop() { if (this.engine) this.engine.interruptGenerate(); }
+  stop() { this.stopped = true; this.engine?.interruptGenerate(); }
 }
 
 // Deterministic stand-in used by automated tests and ?mock=1: simulates download/loading, then streams
