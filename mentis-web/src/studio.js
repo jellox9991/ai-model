@@ -1,4 +1,5 @@
 // Mentis Model Studio UI. Project state lives in localStorage; training runs outside the browser.
+import { PRODUCT } from "./brand.js";
 import { BASES, baseById, validate, toRow, jsonl, scoreAnswer, summarize, configYaml, localSteps, modelfile, notebook } from "./studio-lib.js";
 import { parseFaqs } from "./faq-parse.js";
 import { WebLLMEngine, MockEngine, detectSupport, pickModelId, modelInfo } from "./engine.js";
@@ -16,7 +17,10 @@ function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.examples)) return d; } catch { /* new */ }
   return { base: BASES[0].id, behavior: "", goal: "", approver: "", epochs: 3, examples: [], nextId: 1 };
 }
-const save = () => localStorage.setItem(KEY, JSON.stringify(ds));
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(ds));
+  try { const m = JSON.parse(localStorage.getItem("mentis.meta.v1") || "{}"); m.studio = new Date().toISOString(); localStorage.setItem("mentis.meta.v1", JSON.stringify(m)); } catch { /* storage blocked */ }
+};
 
 for (const b of BASES) $("base").append(new Option(`${b.label} — ${b.license}`, b.id));
 function fillGoal() { $("base").value = ds.base; $("behavior").value = ds.behavior; $("goal").value = ds.goal; $("approver").value = ds.approver; $("epochs").value = ds.epochs; baseNote(); }
@@ -188,7 +192,7 @@ $("cmpFile").onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return;
   try {
     const c = JSON.parse(await f.text());
-    if (!Array.isArray(c.results) || !c.results.every((r) => "base" in r && "tuned" in r)) throw new Error("Expected the comparison.json written by the Mentis notebook.");
+    if (!Array.isArray(c.results) || !c.results.every((r) => "base" in r && "tuned" in r)) throw new Error(`Expected the comparison.json written by the ${PRODUCT} notebook.`);
     showComparison({ ...c, label_base: `${c.base_model || "Original"}`, label_tuned: `${c.behavior || "Fine-tuned"} adapter`, source: "colab" });
   } catch (err) { alert(`Could not read ${f.name}: ${err.message}`); }
   ev.target.value = "";
@@ -234,6 +238,8 @@ function go(s) {
 }
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $("prev").onclick = () => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
+// links to another step of this page (sidebar "Your work", Overview actions) only change the hash
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (STEPS.includes(h) && h !== step) go(h); });
 $("next").onclick = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
 fillGoal(); renderExamples();
 go(STEPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "goal");

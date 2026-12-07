@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis Model Studio</title><link rel="stylesheet" href="styles.css"></head>
-<body>
-<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html">Chat</a><a href="builder.html">Builder</a><a href="studio.html" aria-current="page">Model Studio</a></nav>
-<main class="page wide">
+<title>{{PRODUCT}} Model Studio</title><link rel="stylesheet" href="styles.css"></head>
+<body class="shelled">
+<!--#shell page="studio"-->
+<main id="main" class="page wide">
   <div class="builder-head"><div><h1>Model Studio</h1><p class="hint">Fine-tune an open-weight model on your own examples, compare it with the original, export the adapter. Your project is saved in this browser only.</p></div>
     <ol class="stepper" role="tablist">
       <li><button type="button" data-go="goal" role="tab">1 · Goal</button></li>
@@ -65,7 +65,7 @@
       <div class="tools">
         <div class="card-inner"><h3>Ollama</h3><pre id="modelfile" class="small-pre"></pre><button type="button" class="btn ghost" id="dlModelfile">Download Modelfile</button></div>
         <div class="card-inner"><h3>Hugging Face / your server</h3><p class="hint">Load the adapter with PEFT on top of <code id="hfBase"></code>, or merge it into the base weights (the notebook's last cell does this) and serve with vLLM, TGI or llama.cpp. Keep the base model's license.</p></div>
-        <div class="card-inner"><h3>Browser (Mentis)</h3><p class="hint">After the notebook's optional last step, paste the Hugging Face URL into Compare to try it here. Using it in a published assistant is coming next.</p></div>
+        <div class="card-inner"><h3>Browser ({{PRODUCT}})</h3><p class="hint">After the notebook's optional last step, paste the Hugging Face URL into Compare to try it here. Using it in a published assistant is coming next.</p></div>
       </div>
       <p class="row" style="flex:none;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn ghost" id="dlTrain">train.jsonl</button><button type="button" class="btn ghost" id="dlHeld">heldout.jsonl</button><button type="button" class="btn ghost" id="dlProject">Studio project (.json)</button><button type="button" class="btn ghost" id="dlReport">Comparison report (.md)</button></p>
     </section>
@@ -75,4 +75,4 @@
 <template id="exTpl"><div class="ex card-inner"><div class="ex-head"><b class="ex-id"></b><select class="ex-split"><option value="train">Training</option><option value="heldout">Held-out</option></select>
   <label class="chk"><input type="checkbox" class="ex-ok"> Approved</label><button type="button" class="linkbtn ex-draft">Draft answer with the base model</button><button type="button" class="linkbtn ex-del">Remove</button></div>
   <textarea class="field ex-q" rows="2" dir="auto" placeholder="Question"></textarea><textarea class="field ex-a" rows="3" dir="auto" placeholder="The answer the model should give"></textarea></div></template>
-<script type="module" src="js/studio.js"></script></body></html>
+<script type="module" src="js/studio.js"></script><script type="module" src="js/shell.js"></script></body></html>

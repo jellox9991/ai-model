@@ -1,4 +1,5 @@
 // Owner dashboard: edit FAQs and instructions, preview answers, export the config to publish.
+import { PRODUCT } from "./brand.js";
 import { MentisChat } from "./chat-ui.js";
 import { loadPublishedConfig, validateConfig } from "./config-load.js";
 import { parseFaqs, faqsToText } from "./faq-parse.js";
@@ -14,7 +15,7 @@ for (const m of MODELS) modelSel.append(new Option(`${m.label} — ${m.license}`
 
 function fill(c) {
   $("siteName").value = c.site.name || ""; $("siteUrl").value = c.site.url || ""; $("contact").value = c.site.contact || "";
-  $("slug").value = c.slug || "my-site"; $("asstName").value = c.assistant.name || "Mentis";
+  $("slug").value = c.slug || "my-site"; $("asstName").value = c.assistant.name || PRODUCT;
   $("instructions").value = c.assistant.instructions || ""; $("greetEn").value = c.assistant.greeting?.en || ""; $("greetAr").value = c.assistant.greeting?.ar || "";
   modelSel.value = c.assistant.model || DEFAULT_MODEL; $("faqs").value = faqsToText(c.faqs);
 }
@@ -24,7 +25,7 @@ function current() {
   const c = {
     version: 1, slug: ($("slug").value || "my-site").toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+/, "").slice(0, 64) || "my-site",
     site: { name: $("siteName").value.trim(), url: $("siteUrl").value.trim(), contact: $("contact").value.trim() },
-    assistant: { name: $("asstName").value.trim() || "Mentis", instructions: $("instructions").value.trim(), model: modelSel.value,
+    assistant: { name: $("asstName").value.trim() || PRODUCT, instructions: $("instructions").value.trim(), model: modelSel.value,
       greeting: { en: $("greetEn").value.trim(), ar: $("greetAr").value.trim() } },
     faqs,
   };

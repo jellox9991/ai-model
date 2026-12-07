@@ -1,4 +1,5 @@
 // Shared chat component used by the widget and by the owner's preview.
+import { PRODUCT } from "./brand.js";
 import { FaqIndex, detectLang } from "./retrieval.js";
 import { safeUrl } from "./faq-parse.js";
 import { buildSystemPrompt, scopeOf } from "./prompts.js";
@@ -60,7 +61,7 @@ export class MentisChat {
   t(k, ...a) { const v = T[this.lang][k]; return typeof v === "function" ? v(...a) : v; }
 
   render(panelOpen) {
-    const c = this.config, name = esc(c.assistant?.name || "Mentis");
+    const c = this.config, name = esc(c.assistant?.name || PRODUCT);
     this.root.innerHTML = "";
     this.root.classList.add("mentis");
     this.root.dir = this.lang === "ar" ? "rtl" : "ltr";

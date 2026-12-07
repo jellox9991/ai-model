@@ -7,6 +7,8 @@ import { MODELS, DEFAULT_MODEL } from "./engine.js";
 import { SCOPES, scopeOf } from "./prompts.js";
 import { encodeConfig, publishable } from "./share.js";
 import { buildTestSet, grade } from "./checks.js";
+import { KEYS, draftFingerprint } from "./overview.js";
+import { draftFromAnswers, loadAnswers } from "./onboarding.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "mentis.builder.v2";
@@ -103,6 +105,8 @@ function go(s) {
 }
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $("prev").onclick = () => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
+// links to another step of this page (sidebar "Your work", Overview actions) only change the hash
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (STEPS.includes(h) && h !== step) go(h); });
 $("next").onclick = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
 
 // ---------- templates
@@ -146,6 +150,9 @@ $("docFiles").onchange = async (e) => {
   e.target.value = ""; changed();
 };
 $("editor").addEventListener("input", changed);
+// last edit time, for the Overview (kept apart from the draft so it never reaches a published config)
+const touch = () => { try { const m = JSON.parse(localStorage.getItem(KEYS.meta) || "{}"); m.builder = new Date().toISOString(); localStorage.setItem(KEYS.meta, JSON.stringify(m)); } catch { /* storage full or blocked */ } };
+$("editor").addEventListener("input", touch);
 $("previewBtn").onclick = preview;
 $("download").onclick = () => {
   const { d } = read();
@@ -170,19 +177,25 @@ $("runTests").onclick = async () => {
   $("testResults").innerHTML = `<table class="results"><thead><tr><th>Question</th><th>Expected</th><th>Answer</th><th>Result</th></tr></thead><tbody></tbody></table>`;
   const tbody = $("testResults").querySelector("tbody");
   let passed = 0;
+  const failed = [];
   try {
     for (const [i, t] of tests.entries()) {
       $("testStatus").textContent = `Running ${i + 1} of ${tests.length}…${chat.loaded ? "" : " (loading the model first)"}`;
       const r = await chat.answerFor(t.q);
       if (r.noModel) { $("testStatus").textContent = "The model can't run in this browser, so checks can't run here. Use desktop Chrome or Edge with WebGPU."; break; }
       const g = grade(t, r.text, ground, scope);
-      if (g.pass) passed++;
+      if (g.pass) passed++; else failed.push(t.q);
       const tr = document.createElement("tr");
       tr.className = g.pass ? "ok" : "bad";
       tr.innerHTML = `<td dir="auto">${esc(t.q)}<br><small>${t.type}</small></td><td>${esc(t.expect)}</td><td dir="auto">${esc(r.text.slice(0, 400))}</td><td><b>${g.pass ? "Pass" : "Fail"}</b>${g.notes.length ? `<br><small>${esc(g.notes.join("; "))}</small>` : ""}</td>`;
       tbody.append(tr);
     }
-    if (tbody.children.length) $("testStatus").textContent = `${passed} of ${tbody.children.length} passed.`;
+    if (tbody.children.length) {
+      $("testStatus").textContent = `${passed} of ${tbody.children.length} passed.`;
+      // summary only (no answers), so the Overview can say what needs attention
+      localStorage.setItem(KEYS.checks, JSON.stringify({ at: new Date().toISOString(), passed, total: tbody.children.length, failed, fingerprint: draftFingerprint(d) }));
+      window.mentisShell?.paint();
+    }
   } finally { $("runTests").disabled = false; }
 };
 
@@ -192,6 +205,19 @@ $("runTests").onclick = async () => {
   const hadDraft = !!localStorage.getItem(KEY);
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d) validateConfig(d); } catch { d = null; }
   const tpl = params.get("template");
+  const setup = loadAnswers(localStorage);
+  if (setup?.answers) {   // where to paste the snippet, from the first-run questions
+    const note = draftFromAnswers(setup.answers).embedNote;
+    if (note) { $("platformNote").textContent = note; $("platformNote").hidden = false; }
+  }
+  if (tpl && params.get("from") === "onboarding" && setup?.answers) {
+    const plan = draftFromAnswers(setup.answers);
+    await useTemplate(tpl);
+    for (const [id, v] of Object.entries(plan.fields)) if (v) $(id).value = v;
+    await changed(); preview();
+    history.replaceState(null, "", `builder.html#${plan.step}`);   // a reload keeps the draft instead of re-applying the template
+    return go(plan.step);
+  }
   if (tpl) return useTemplate(tpl);
   if (!d) d = structuredClone(BLANK);
   draftDemo = !!d.demo;

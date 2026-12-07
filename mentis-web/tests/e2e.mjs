@@ -31,8 +31,35 @@ try {
   check((await home.locator(".tool h2").allTextContents()).join("|") === "Mentis Chat|Mentis Builder|Model Studio", "homepage shows the three tools");
   check((await home.locator(".tool .pill").allTextContents()).every((x) => x === "Available"), "homepage: all three tools available");
   check((await home.locator(".sample h3").count()) === 3, "homepage shows three samples (store, portfolio, Base Design)");
+  // 1b. First-run setup dialog: opens on a first visit, can be put off, and pre-fills the first assistant
+  await home.waitForSelector("dialog.onboard[open]");
+  check((await home.locator(".ob-progress i").count()) === 5 && /Where does your website live/.test(await home.textContent("#obTitle")), "setup: opens on first visit with a 5-step progress bar");
+  await home.waitForTimeout(400);
+  await home.screenshot({ path: `${SHOTS}/onboarding.png` });
+  await home.click('[data-act="later"]');
+  check(!(await home.locator("dialog.onboard").count()), "setup: Not now closes it");
   await home.waitForTimeout(1200);
   await home.screenshot({ path: `${SHOTS}/home.png` });
+  await home.reload();
+  check(!(await home.locator("dialog.onboard[open]").count()), "setup: does not reopen after Not now");
+  await home.click("#startSetup");
+  await home.fill("#obSearch", "shop");
+  check((await home.locator(".ob-list li:not([hidden]) .ob-opt").allTextContents()).join("|").includes("Shopify") && (await home.locator(".ob-list li:not([hidden]) .ob-opt").count()) === 1, "setup: search filters the platform list");
+  await home.click('.ob-opt[data-id="shopify"]');
+  await home.click('[data-act="back"]');
+  check((await home.getAttribute('.ob-opt[data-id="shopify"]', "aria-selected")) === "true", "setup: Back keeps the earlier answer");
+  await home.click('.ob-opt[data-id="shopify"]');
+  await home.click('.ob-opt[data-id="bookings"]');
+  await home.click('[data-act="skip"]');
+  await home.click('.ob-opt[data-id="faqs"]');
+  await home.fill("#obName", "Ava");
+  await home.fill("#obSite", "Dar Bookings");
+  await home.click(".ob-go");
+  await home.waitForURL(/builder\.html#content$/);
+  await home.waitForSelector('section[data-step="content"]:not([hidden])');
+  check((await home.inputValue("#asstName")) === "Ava" && (await home.inputValue("#scope")) === "strict" && (await home.inputValue("#siteName")) === "Dar Bookings", "setup: answers pre-fill the new assistant and open the Content step");
+  await home.click('[data-go="publish"]');
+  check(/theme\.liquid/.test(await home.textContent("#platformNote")), "setup: Publish shows where to paste the snippet on the chosen platform");
 
   // 2. Mentis Chat (general, no website content)
   const c = await ctx.newPage();
@@ -145,6 +172,29 @@ try {
   check(/\| Unnecessary refusals \| 2 \| 0 \|/.test(readFileSync(await rep.path(), "utf8")), "studio: comparison report export");
   await st.screenshot({ path: `${SHOTS}/studio-export.png` });
 
+  // 3c. Overview: what to do next, from the work above (Builder checks: some failed; Studio: ready to train)
+  const ov = await ctx.newPage();
+  await ov.goto(SITE);
+  await ov.waitForSelector("#overview:not([hidden])");
+  check((await ov.textContent("h1")).trim() === "Overview", "overview: returning visitor sees the overview");
+  const attnRows = ov.locator("#attnList .attn-row");
+  const kite = attnRows.filter({ hasText: "Kite" });
+  check((await kite.count()) === 1 && /checks failed/.test(await kite.textContent()), "overview: failed Builder checks need attention, with project and reason");
+  check((await attnRows.filter({ hasText: "Ready to train" }).count()) === 1, "overview: Studio project ready to train is listed");
+  check(/of 17 approved/.test(await ov.textContent("#mExamples")) && /of \d+ passed/.test(await ov.textContent("#mChecks")), "overview: summary keeps approved examples and passed checks separate");
+  check((await ov.locator("#workBody tr").count()) === 2, "overview: your work lists the assistant and the Studio project");
+  check((await ov.textContent("[data-attn-count]")).trim() === "1", "sidebar: attention count matches blocking items");
+  await ov.screenshot({ path: `${SHOTS}/overview.png`, fullPage: true });
+  await kite.locator("a.btn").click();
+  await ov.waitForURL(/builder\.html#test$/);
+  await ov.waitForSelector('section[data-step="test"]:not([hidden])');
+  check((await ov.inputValue("#asstName")) === "Kite", "overview: the attention action opens that assistant's Test step");
+  await ov.click('[data-go="assistant"]');
+  await ov.click('.sidebar .side-work a:has-text("Kite")');
+  await ov.waitForSelector('section[data-step="test"]:not([hidden])');
+  check(true, "sidebar: a work link to another step of the same page switches the step");
+  const savedWork = await ov.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("mentis.")).map((k) => [k, localStorage.getItem(k)]))));
+
   // 4. The published embed on a separate site (different origin)
   const e = await ctx.newPage();
   await e.goto(`http://127.0.0.1:8081/test-embed/?widget=http://localhost:8080/embed.js&assistant=${token}`);
@@ -207,6 +257,14 @@ try {
   await mh.waitForTimeout(800);
   check(await mh.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile: homepage has no horizontal scroll");
   await mh.screenshot({ path: `${SHOTS}/mobile-home.png` });
+  const mo = await mctx.newPage();
+  await mo.goto(SITE);
+  await mo.evaluate((d) => { for (const [k, v] of Object.entries(JSON.parse(d))) localStorage.setItem(k, v); }, savedWork);
+  await mo.reload();
+  await mo.waitForSelector("#overview:not([hidden])");
+  const [ya, ym] = await mo.evaluate(() => [document.getElementById("attn").getBoundingClientRect().top, document.querySelector(".metrics").getBoundingClientRect().top]);
+  check(ya < ym && await mo.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile: Needs your attention comes first, no horizontal scroll");
+  await mo.screenshot({ path: `${SHOTS}/mobile-overview.png` });
   const mb = await mctx.newPage();
   await mb.goto(SITE + "builder.html?mock=1&template=portfolio-sample");
   await mb.waitForSelector('section[data-step="assistant"]:not([hidden])');

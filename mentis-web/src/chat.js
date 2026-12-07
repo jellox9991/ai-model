@@ -1,3 +1,4 @@
+import { PRODUCT, PRODUCT_AR } from "./brand.js";
 import { MentisChat } from "./chat-ui.js";
 import { MODELS, DEFAULT_MODEL, modelInfo } from "./engine.js";
 import { CHAT_INSTRUCTIONS } from "./prompts.js";
@@ -14,8 +15,8 @@ function start() {
   $("modelNote").textContent = `License: ${m.license}. Needs about ${modelInfo(m.id)?.vramMB || "?"} MB of GPU memory.`;
   window.mentis = new MentisChat($("chat"), {
     site: { name: "Private · runs in your browser" },
-    assistant: { name: "Mentis Chat", scope: "general", model: sel.value, instructions: CHAT_INSTRUCTIONS,
-      greeting: { en: "Hi, I'm Mentis. Ask me anything.", ar: "مرحباً، أنا منتس. اسألني أي شيء." } },
+    assistant: { name: `${PRODUCT} Chat`, scope: "general", model: sel.value, instructions: CHAT_INSTRUCTIONS,
+      greeting: { en: `Hi, I'm ${PRODUCT}. Ask me anything.`, ar: `مرحباً، أنا ${PRODUCT_AR}. اسألني أي شيء.` } },
     faqs: [],
   }, { mock, panelOpen: innerWidth > 1100, research: () => $("research").checked });
 }

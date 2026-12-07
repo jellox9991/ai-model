@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis Builder</title><link rel="stylesheet" href="styles.css"></head>
-<body>
-<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html">Chat</a><a href="builder.html" aria-current="page">Builder</a><a href="studio.html">Model Studio</a></nav>
-<main class="page wide">
+<title>{{PRODUCT}} Builder</title><link rel="stylesheet" href="styles.css"></head>
+<body class="shelled">
+<!--#shell page="builder"-->
+<main id="main" class="page wide">
   <div class="builder-head"><div><h1>Builder</h1><p class="hint">Your draft is saved in this browser only. Nothing is uploaded.</p></div>
     <ol class="stepper" role="tablist">
       <li><button type="button" data-go="start" role="tab">1 · Start</button></li>
@@ -30,7 +30,7 @@
         <label for="instructions">Instructions</label><textarea id="instructions" class="field" rows="5" placeholder="Who the assistant is, who it talks to, tone, what to focus on."></textarea>
         <label for="scope">Answer scope</label><select id="scope"></select>
         <div class="row"><div><label for="greetEn">Greeting (English)</label><input id="greetEn"></div><div><label for="greetAr">Greeting (Arabic)</label><input id="greetAr" dir="rtl"></div></div>
-        <p class="hint">Every assistant follows Mentis's answer rules: lead with the answer, give useful partial help when details are missing, say when it's unsure, and never invent facts.</p>
+        <p class="hint">Every assistant follows {{PRODUCT}}'s answer rules: lead with the answer, give useful partial help when details are missing, say when it's unsure, and never invent facts.</p>
       </section>
 
       <section data-step="content" hidden>
@@ -56,6 +56,7 @@
       <section data-step="publish" hidden>
         <h2>Publish</h2>
         <p class="hint">The embed below contains your assistant, so it works right away with no account or server. Visitors' browsers run the model; your content is visible to anyone who views your page source, like the rest of your website.</p>
+        <p class="callout" id="platformNote" hidden></p>
         <label for="embedScript">Floating chat button — paste before <code>&lt;/body&gt;</code></label>
         <div class="row"><textarea id="embedScript" class="field" rows="3" readonly></textarea><button type="button" class="btn ghost copy" data-copy="embedScript" style="flex:none">Copy</button></div>
         <label for="embedIframe">Inline iframe</label>
@@ -72,4 +73,4 @@
   </div>
 </main>
 <template id="docTpl"><div class="doc card-inner"><div class="row"><input class="d-title" placeholder="Page or document title"><input class="d-url" placeholder="Source URL (optional)"><button type="button" class="btn ghost d-del" style="flex:none" aria-label="Remove">Remove</button></div><textarea class="field d-text" rows="5" dir="auto" placeholder="Paste the page text. Markdown headings (#) split it into sections."></textarea></div></template>
-<script type="module" src="js/builder.js"></script></body></html>
+<script type="module" src="js/builder.js"></script><script type="module" src="js/shell.js"></script></body></html>
