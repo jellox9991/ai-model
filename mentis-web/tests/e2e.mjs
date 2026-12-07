@@ -31,8 +31,35 @@ try {
   check((await home.locator(".tool h2").allTextContents()).join("|") === "Mentis Chat|Mentis Builder|Model Studio", "homepage shows the three tools");
   check((await home.locator(".tool .pill").allTextContents()).every((x) => x === "Available"), "homepage: all three tools available");
   check((await home.locator(".sample h3").count()) === 3, "homepage shows three samples (store, portfolio, Base Design)");
+  // 1b. First-run setup dialog: opens on a first visit, can be put off, and pre-fills the first assistant
+  await home.waitForSelector("dialog.onboard[open]");
+  check((await home.locator(".ob-progress i").count()) === 5 && /Where does your website live/.test(await home.textContent("#obTitle")), "setup: opens on first visit with a 5-step progress bar");
+  await home.waitForTimeout(400);
+  await home.screenshot({ path: `${SHOTS}/onboarding.png` });
+  await home.click('[data-act="later"]');
+  check(!(await home.locator("dialog.onboard").count()), "setup: Not now closes it");
   await home.waitForTimeout(1200);
   await home.screenshot({ path: `${SHOTS}/home.png` });
+  await home.reload();
+  check(!(await home.locator("dialog.onboard[open]").count()), "setup: does not reopen after Not now");
+  await home.click("#startSetup");
+  await home.fill("#obSearch", "shop");
+  check((await home.locator(".ob-list li:not([hidden]) .ob-opt").allTextContents()).join("|").includes("Shopify") && (await home.locator(".ob-list li:not([hidden]) .ob-opt").count()) === 1, "setup: search filters the platform list");
+  await home.click('.ob-opt[data-id="shopify"]');
+  await home.click('[data-act="back"]');
+  check((await home.getAttribute('.ob-opt[data-id="shopify"]', "aria-selected")) === "true", "setup: Back keeps the earlier answer");
+  await home.click('.ob-opt[data-id="shopify"]');
+  await home.click('.ob-opt[data-id="bookings"]');
+  await home.click('[data-act="skip"]');
+  await home.click('.ob-opt[data-id="faqs"]');
+  await home.fill("#obName", "Ava");
+  await home.fill("#obSite", "Dar Bookings");
+  await home.click(".ob-go");
+  await home.waitForURL(/builder\.html#content$/);
+  await home.waitForSelector('section[data-step="content"]:not([hidden])');
+  check((await home.inputValue("#asstName")) === "Ava" && (await home.inputValue("#scope")) === "strict" && (await home.inputValue("#siteName")) === "Dar Bookings", "setup: answers pre-fill the new assistant and open the Content step");
+  await home.click('[data-go="publish"]');
+  check(/theme\.liquid/.test(await home.textContent("#platformNote")), "setup: Publish shows where to paste the snippet on the chosen platform");
 
   // 2. Mentis Chat (general, no website content)
   const c = await ctx.newPage();

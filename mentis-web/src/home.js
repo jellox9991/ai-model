@@ -1,5 +1,6 @@
 // Overview page: Needs your attention, summary, your work. Built from this browser's saved work only.
 import { overview, readStore, relTime } from "./overview.js";
+import { openOnboarding } from "./onboard-ui.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -49,4 +50,7 @@ function render() {
 }
 render();
 addEventListener("storage", render);
+document.getElementById("startSetup")?.addEventListener("click", () => openOnboarding({ force: true }));
+// first visit with nothing saved: ask a few questions to set up the first assistant
+if (overview(readStore(localStorage)).empty && !new URLSearchParams(location.search).has("nosetup")) openOnboarding();
 addEventListener("pageshow", render);

@@ -8,6 +8,7 @@ import { SCOPES, scopeOf } from "./prompts.js";
 import { encodeConfig, publishable } from "./share.js";
 import { buildTestSet, grade } from "./checks.js";
 import { KEYS, draftFingerprint } from "./overview.js";
+import { draftFromAnswers, loadAnswers } from "./onboarding.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "mentis.builder.v2";
@@ -202,6 +203,19 @@ $("runTests").onclick = async () => {
   const hadDraft = !!localStorage.getItem(KEY);
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d) validateConfig(d); } catch { d = null; }
   const tpl = params.get("template");
+  const setup = loadAnswers(localStorage);
+  if (setup?.answers) {   // where to paste the snippet, from the first-run questions
+    const note = draftFromAnswers(setup.answers).embedNote;
+    if (note) { $("platformNote").textContent = note; $("platformNote").hidden = false; }
+  }
+  if (tpl && params.get("from") === "onboarding" && setup?.answers) {
+    const plan = draftFromAnswers(setup.answers);
+    await useTemplate(tpl);
+    for (const [id, v] of Object.entries(plan.fields)) if (v) $(id).value = v;
+    await changed(); preview();
+    history.replaceState(null, "", `builder.html#${plan.step}`);   // a reload keeps the draft instead of re-applying the template
+    return go(plan.step);
+  }
   if (tpl) return useTemplate(tpl);
   if (!d) d = structuredClone(BLANK);
   draftDemo = !!d.demo;

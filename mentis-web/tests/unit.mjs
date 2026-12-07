@@ -144,3 +144,14 @@ await t("overview: Studio asks for approvals before anything else in the example
   assert.match(o.attention[0].reason, /1 example waiting for your approval/); assert.equal(o.attention[0].action.href, "studio.html#examples");
   assert.deepEqual([o.metrics.examples.approved, o.metrics.examples.total], [0, 1]);
 });
+await t("setup answers pre-fill a blank assistant and pick the right embed note", async () => {
+  const { draftFromAnswers, QUESTIONS } = await import("../src/onboarding.js");
+  assert.equal(QUESTIONS.length, 5);
+  const d = draftFromAnswers({ platform: "shopify", goal: "bookings", lang: "ar", start: "faqs", name: " Ava ", siteName: "Dar" });
+  assert.equal(d.template, "blank"); assert.equal(d.step, "content");
+  assert.deepEqual([d.fields.asstName, d.fields.siteName, d.fields.scope, d.fields.greetEn], ["Ava", "Dar", "strict", ""]);
+  assert.match(d.embedNote, /theme\.liquid/);
+  const s = draftFromAnswers({ goal: "services", start: "sample" });
+  assert.equal(s.template, "portfolio-sample"); assert.equal(s.fields.instructions, ""); assert.equal(s.embedNote, "");
+  assert.equal(draftFromAnswers({}).template, "blank");
+});
