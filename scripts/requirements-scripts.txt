@@ -1,2 +1,4 @@
 # Extra packages for the helper scripts (installed into .venv by setup). The app itself does not need them.
 psutil>=6
+# pytest: Project mode runs "python -m pytest" with the .venv first on PATH (demo task, eval judge).
+pytest>=8

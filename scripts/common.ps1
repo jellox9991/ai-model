@@ -22,7 +22,14 @@ function Write-Err([string]$Text) {
 
 function Confirm-YesNo([string]$Question) {
     # Default is No. Only "y" or "yes" counts as consent.
-    $answer = Read-Host "$Question [y/N]"
+    # In a non-interactive host (powershell -NonInteractive, scheduled task, CI) Read-Host throws;
+    # treat that as "No" instead of aborting with a stack trace.
+    try {
+        $answer = Read-Host "$Question [y/N]"
+    } catch {
+        Write-Host "$Question [y/N] -> no answer possible (non-interactive session), treating as No."
+        return $false
+    }
     if ($null -eq $answer) { return $false }
     return ($answer.Trim() -match '^(y|yes)$')
 }
