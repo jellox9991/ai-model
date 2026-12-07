@@ -7,7 +7,8 @@ export const KEYS = { builder: "mentis.builder.v2", studio: "mentis.studio.v1", 
 // Short, stable fingerprint of what the checks depend on, so the overview can tell when content changed after a run.
 export function draftFingerprint(d) {
   if (!d) return "";
-  const s = JSON.stringify([d.assistant?.instructions || "", d.assistant?.scope || "", d.faqs || [], d.custom_tests || []]);
+  const a = d.assistant || {};
+  const s = JSON.stringify([a.instructions || "", a.scope || "", a.model || "", a.greeting || {}, d.site || {}, d.faqs || [], d.custom_tests || []]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36);

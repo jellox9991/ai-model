@@ -105,6 +105,8 @@ function go(s) {
 }
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
 $("prev").onclick = () => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
+// links to another step of this page (sidebar "Your work", Overview actions) only change the hash
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (STEPS.includes(h) && h !== step) go(h); });
 $("next").onclick = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
 
 // ---------- templates

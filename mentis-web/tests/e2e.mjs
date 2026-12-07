@@ -189,6 +189,10 @@ try {
   await ov.waitForURL(/builder\.html#test$/);
   await ov.waitForSelector('section[data-step="test"]:not([hidden])');
   check((await ov.inputValue("#asstName")) === "Kite", "overview: the attention action opens that assistant's Test step");
+  await ov.click('[data-go="assistant"]');
+  await ov.click('.sidebar .side-work a:has-text("Kite")');
+  await ov.waitForSelector('section[data-step="test"]:not([hidden])');
+  check(true, "sidebar: a work link to another step of the same page switches the step");
   const savedWork = await ov.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("mentis.")).map((k) => [k, localStorage.getItem(k)]))));
 
   // 4. The published embed on a separate site (different origin)

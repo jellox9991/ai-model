@@ -155,3 +155,10 @@ await t("setup answers pre-fill a blank assistant and pick the right embed note"
   assert.equal(s.template, "portfolio-sample"); assert.equal(s.fields.instructions, ""); assert.equal(s.embedNote, "");
   assert.equal(draftFromAnswers({}).template, "blank");
 });
+await t("overview: changing the model, site or greetings makes old checks stale", () => {
+  const b = { site: { name: "A" }, assistant: { name: "K", scope: "content_first", model: "m1", greeting: { en: "Hi" } }, faqs: [] };
+  const fp = draftFingerprint(b);
+  for (const edit of [(x) => (x.assistant.model = "m2"), (x) => (x.site.name = "B"), (x) => (x.assistant.greeting.ar = "مرحبا")]) {
+    const c = structuredClone(b); edit(c); assert.notEqual(draftFingerprint(c), fp);
+  }
+});
