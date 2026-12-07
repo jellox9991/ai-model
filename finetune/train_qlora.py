@@ -93,9 +93,10 @@ def check_gpu():
         if cuda_ver < (12, 8) or f"sm_{major}{minor}" not in " ".join(torch.cuda.get_arch_list()):
             raise Refused(f"{name} (sm_{major}{minor}) needs a PyTorch build for CUDA 12.8+ with sm_{major}{minor} "
                           f"kernels; this one is CUDA {cuda}, arch list {torch.cuda.get_arch_list()}.")
-    if not torch.cuda.is_bf16_supported():
-        raise Refused(f"{name} does not support bf16; this script assumes bf16 compute.")
-    return {"gpu": name, "capability": f"{major}.{minor}", "torch_cuda": cuda,
+    bf16 = torch.cuda.is_bf16_supported()
+    if not bf16:  # e.g. T4, RTX 20xx: train in fp16 mixed precision with fp32 LoRA weights instead
+        print(f"NOTE: {name} has no bf16 support; using fp16 mixed precision.")
+    return {"gpu": name, "capability": f"{major}.{minor}", "torch_cuda": cuda, "bf16": bf16,
             "vram_gb": round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1)}
 
 
@@ -161,7 +162,7 @@ def tokenize_rows(tok, rows: list[dict], max_len: int, tmpl_kwargs: dict, train_
 
 
 # ----------------------------------------------------------------------------- training
-def load_model(cfg: dict, revision: str):
+def load_model(cfg: dict, revision: str, bf16: bool = True):
     q, lc = cfg["quantization"], cfg["lora"]
     max_len = int(cfg["data"]["max_seq_length"])
     use_unsloth = False
@@ -183,22 +184,42 @@ def load_model(cfg: dict, revision: str):
         return model, tok, "unsloth"
 
     import torch
-    from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    bnb = BitsAndBytesConfig(load_in_4bit=q["load_in_4bit"], bnb_4bit_quant_type=q["bnb_4bit_quant_type"],
-                             bnb_4bit_use_double_quant=q["bnb_4bit_use_double_quant"],
-                             bnb_4bit_compute_dtype=getattr(torch, q["bnb_4bit_compute_dtype"]))
+    dtype = torch.bfloat16 if bf16 else torch.float16
+    use_gc = bool(cfg["training"].get("gradient_checkpointing"))
     tok = AutoTokenizer.from_pretrained(cfg["base_model"], revision=revision)
-    model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], revision=revision, quantization_config=bnb,
-                                                 torch_dtype=torch.bfloat16, device_map={"": 0},
-                                                 attn_implementation="sdpa")
-    model = prepare_model_for_kbit_training(
-        model, use_gradient_checkpointing=bool(cfg["training"].get("gradient_checkpointing")),
-        gradient_checkpointing_kwargs={"use_reentrant": False})
+    kw = dict(revision=revision, torch_dtype=dtype, device_map={"": 0}, attn_implementation="sdpa")
+    if q.get("load_in_4bit"):
+        # QLoRA: frozen 4-bit base. Only this path needs bitsandbytes.
+        from peft import prepare_model_for_kbit_training
+        from transformers import BitsAndBytesConfig
+        compute = getattr(torch, q.get("bnb_4bit_compute_dtype", "bfloat16"))
+        if compute == torch.bfloat16 and not bf16:
+            compute = torch.float16
+        kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type=q["bnb_4bit_quant_type"],
+                                                       bnb_4bit_use_double_quant=q["bnb_4bit_use_double_quant"],
+                                                       bnb_4bit_compute_dtype=compute)
+        model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], **kw)
+        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=use_gc,
+                                                gradient_checkpointing_kwargs={"use_reentrant": False})
+        backend = "transformers+peft+bitsandbytes"
+    else:
+        # Plain LoRA on a 16-bit base (the small Studio models). Don't use prepare_model_for_kbit_training here:
+        # it casts every non-quantized weight to fp32, roughly doubling memory.
+        model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], **kw)
+        if use_gc:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+            model.enable_input_require_grads()
+        backend = "transformers+peft"
     model = get_peft_model(model, LoraConfig(r=lc["r"], lora_alpha=lc["alpha"], lora_dropout=lc["dropout"],
                                              target_modules=lc["target_modules"], bias="none", task_type="CAUSAL_LM"))
-    return model, tok, "transformers+peft+bitsandbytes"
+    if not bf16:  # fp16 mixed precision needs fp32 trainable weights (the grad scaler refuses fp16 gradients)
+        for p in model.parameters():
+            if p.requires_grad:
+                p.data = p.data.float()
+    return model, tok, backend
 
 
 def train(cfg: dict, manifest: dict, rows: list[dict], out_dir: Path, gpu: dict):
@@ -208,7 +229,8 @@ def train(cfg: dict, manifest: dict, rows: list[dict], out_dir: Path, gpu: dict)
     t = cfg["training"]
     set_seed(int(t["seed"]))
     revision = resolve_revision(cfg["base_model"], str(cfg.get("base_revision", "main")))
-    model, tok, backend = load_model(cfg, revision)
+    bf16 = bool(gpu.get("bf16", True))
+    model, tok, backend = load_model(cfg, revision, bf16)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     feats = tokenize_rows(tok, rows, int(cfg["data"]["max_seq_length"]), cfg["data"].get("chat_template_kwargs") or {},
@@ -223,7 +245,7 @@ def train(cfg: dict, manifest: dict, rows: list[dict], out_dir: Path, gpu: dict)
         gradient_accumulation_steps=int(t["gradient_accumulation_steps"]), learning_rate=float(t["learning_rate"]),
         lr_scheduler_type=t["lr_scheduler"], warmup_ratio=float(t["warmup_ratio"]), weight_decay=float(t["weight_decay"]),
         max_grad_norm=float(t["max_grad_norm"]), optim=t["optim"], logging_steps=int(t["logging_steps"]),
-        bf16=True, save_strategy="epoch", save_total_limit=1, report_to="none",
+        bf16=bf16, fp16=not bf16, save_strategy="epoch", save_total_limit=1, report_to="none",
         gradient_checkpointing=bool(t.get("gradient_checkpointing")) and backend != "unsloth",
         gradient_checkpointing_kwargs={"use_reentrant": False}, remove_unused_columns=False)
     trainer = Trainer(model=model, args=args, train_dataset=feats,

@@ -1,5 +1,5 @@
 // Mentis Model Studio UI. Project state lives in localStorage; training runs outside the browser.
-import { BASES, baseById, validate, toRow, jsonl, scoreAnswer, summarize, configYaml, localSteps, modelfile, notebook } from "./studio-lib.js";
+import { BASES, baseById, validate, toRow, jsonl, scoreAnswer, summarize, configYaml, localSteps, modelfile, notebook, zipFiles, trainingKit } from "./studio-lib.js";
 import { parseFaqs } from "./faq-parse.js";
 import { WebLLMEngine, MockEngine, detectSupport, pickModelId, modelInfo } from "./engine.js";
 import { BEHAVIOR } from "./prompts.js";
@@ -101,8 +101,11 @@ async function getEngine(modelId, custom, onText) {
   await engine.load(modelId, (p) => onText?.(`${p.text || ""}`.slice(0, 90)), custom);
   return engine;
 }
-async function generate(eng, ex) {
-  const messages = [{ role: "system", content: (ex.system ? ex.system + "\n\n" : "") + BEHAVIOR }, { role: "user", content: ex.prompt }];
+// Drafting adds the general BEHAVIOR prompt to get a usable first draft. Comparison does not: it must use the
+// same messages the model was trained on (toRow / the notebook), or the adapter is measured under a prompt it never saw.
+async function generate(eng, ex, { draft = false } = {}) {
+  const sys = draft ? (ex.system ? ex.system + "\n\n" : "") + BEHAVIOR : (ex.system || "").trim();
+  const messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: ex.prompt.trim() }];
   let text = ""; const t0 = performance.now();
   for await (const ev of eng.stream(messages, { maxTokens: 400, temperature: 0 })) if (ev.type === "token") text += ev.text;
   return { text: text.trim(), seconds: (performance.now() - t0) / 1000 };
@@ -115,7 +118,7 @@ async function draftAnswer(e, el, btn) {
   try {
     const eng = await getEngine(pickModelId(b.id, support || { f16: true }), null, (t) => (btn.textContent = t || "Loading…"));
     btn.textContent = "Writing…";
-    const { text } = await generate(eng, e);
+    const { text } = await generate(eng, e, { draft: true });
     el.querySelector(".ex-a").value = text; e.answer = text; e.approved = false; el.querySelector(".ex-ok").checked = false;
     save(); refresh(false);
   } catch (err) { alert(err.message); } finally { btn.disabled = false; btn.textContent = label; }
@@ -140,24 +143,30 @@ function refresh(full = true) {
     : "LoRA on a small model: usually 5–20 minutes for 100–200 examples on a Colab T4 (estimate). The adapter is roughly 20–80 MB.";
   return v;
 }
-function download(name, text, type = "application/json") {
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+function download(name, data, type = "application/json") {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([data], { type })), download: name });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 const rows = (v) => ({ train: v.train.map((e) => toRow(e, ds)), held: v.heldout.map((e) => toRow(e, ds)) });
 $("dlNotebook").onclick = () => { const v = refresh(); if (v.errors.length) return; const r = rows(v); download(`mentis-${ds.behavior}.ipynb`, JSON.stringify(notebook(ds, r.train, r.held), null, 1)); };
 $("dlKit").onclick = () => {
   const v = refresh(); if (v.errors.length) return; const r = rows(v);
-  download("train.jsonl", jsonl(r.train), "application/jsonl"); download("heldout.jsonl", jsonl(r.held), "application/jsonl"); download("config.yaml", configYaml(ds), "text/yaml");
+  // One download: browsers block or silently drop the 2nd and 3rd of several automatic downloads.
+  download(`mentis-kit-${ds.behavior}.zip`, zipFiles(trainingKit(ds, r.train, r.held)), "application/zip");
 };
 $("dlTrain").onclick = () => { const v = refresh(); download(`${ds.behavior}-train.jsonl`, jsonl(rows(v).train), "application/jsonl"); };
 $("dlHeld").onclick = () => { const v = refresh(); download(`${ds.behavior}-heldout.jsonl`, jsonl(rows(v).held), "application/jsonl"); };
-$("dlProject").onclick = () => download(`mentis-studio-${ds.behavior || "project"}.json`, JSON.stringify(ds, null, 2));
+$("dlProject").onclick = () => {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(CMP_KEY)); } catch { /* none */ }
+  download(`mentis-studio-${ds.behavior || "project"}.json`, JSON.stringify(saved ? { ...ds, comparison: saved } : ds, null, 2));
+};
 $("dlModelfile").onclick = () => download("Modelfile", modelfile(ds), "text/plain");
 
 // ---------- compare
-function showComparison(c) {
-  comparison = c;
+const CMP_KEY = "mentis.studio.comparison.v1";
+function showComparison(c, persist = true) {
+  if (persist) { try { localStorage.setItem(CMP_KEY, JSON.stringify(c)); } catch { /* storage full or blocked: keep it for this visit */ } }
+  comparison = { ...c };
   const held = new Map(validate(ds).heldout.map((e) => [e.id, e]));
   const res = c.results.map((r) => {
     const ex = held.get(r.id) || { id: r.id, prompt: r.question, answer: r.reference, system: "" };
@@ -236,5 +245,6 @@ document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.da
 $("prev").onclick = () => go(STEPS[Math.max(0, STEPS.indexOf(step) - 1)]);
 $("next").onclick = () => go(STEPS[Math.min(STEPS.length - 1, STEPS.indexOf(step) + 1)]);
 fillGoal(); renderExamples();
+try { const saved = JSON.parse(localStorage.getItem(CMP_KEY)); if (saved && Array.isArray(saved.results)) showComparison(saved, false); } catch { /* no saved comparison */ }
 go(STEPS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "goal");
 window.studio = { get ds() { return ds; }, get comparison() { return comparison; } };
