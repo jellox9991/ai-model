@@ -16,23 +16,33 @@
 <body data-mode="direct">
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <nav class="rail" aria-label="Sections">
+    <span class="rail-mark" aria-hidden="true"></span>
+    <button type="button" id="mode-direct" class="mode-btn" aria-pressed="true" title="Direct: chat and documents">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/></svg>
+      <span>Direct</span>
+    </button>
+    <button type="button" id="mode-project" class="mode-btn" aria-pressed="false" title="Project: work on a folder">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="m10 12.5-2 2 2 2M14 12.5l2 2-2 2"/></svg>
+      <span>Project</span>
+    </button>
+    <span class="rail-gap"></span>
+    <button type="button" id="open-settings" class="mode-btn" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <div class="app">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name" id="brand-name" data-name>My AI</span>
     </div>
-
-    <div class="mode-switch" role="group" aria-label="Mode">
-      <button type="button" id="mode-direct" class="mode-btn" aria-pressed="true">Direct</button>
-      <button type="button" id="mode-project" class="mode-btn" aria-pressed="false">Project</button>
-    </div>
-
+    <p class="mode-title"><span data-show="direct">Direct · chat and documents</span><span data-show="project">Project · work on a folder</span></p>
     <div class="topbar-right">
       <button type="button" id="status-pill" class="status-pill" data-state="unknown" title="Model status">
         <span class="dot" aria-hidden="true"></span><span id="status-text">Checking model…</span>
-      </button>
-      <button type="button" id="open-settings" class="icon-btn" aria-label="Settings" title="Settings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm8.1-2.6.02-.9-.02-.9 2-1.5-2-3.5-2.3.9a7.6 7.6 0 0 0-1.6-.9L15.8 3h-4l-.4 2.4c-.6.2-1.1.5-1.6.9L7.5 5.4l-2 3.5 2 1.5-.02.9.02.9-2 1.5 2 3.5 2.3-.9c.5.4 1 .7 1.6.9l.4 2.4h4l.4-2.4c.6-.2 1.1-.5 1.6-.9l2.3.9 2-3.5-2-1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
       </button>
     </div>
   </header>
@@ -188,6 +198,8 @@
       </section>
     </main>
   </div>
+
+  </div><!-- .app -->
 
   <!-- ============================== Settings -->
   <dialog id="settings-dialog" class="dialog wide" aria-labelledby="settings-title">
