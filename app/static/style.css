@@ -430,9 +430,15 @@ body[data-mode="project"] [data-show="direct"] { display: none !important; }
   .workspace { min-width: 380px; width: 50%; }
   .brand, .topbar-right { min-width: 0; }
 }
+/* rail (68) + sidebar + task pane + workspace (+ margins) must fit down to the phone breakpoint */
+@media (max-width: 1040px) {
+  .sidebar { width: 180px; }
+  .task-pane { min-width: 240px; }
+  .workspace { min-width: 300px; }
+}
 
 /* ---------------------------------------------------------------- phones */
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   body { flex-direction: column-reverse; }
   .rail { width: auto; height: 64px; flex-direction: row; justify-content: space-around; padding: 6px 8px; gap: 0; }
   .rail-mark, .rail-gap { display: none; }
