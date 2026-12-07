@@ -145,6 +145,25 @@ try {
   check(/\| Unnecessary refusals \| 2 \| 0 \|/.test(readFileSync(await rep.path(), "utf8")), "studio: comparison report export");
   await st.screenshot({ path: `${SHOTS}/studio-export.png` });
 
+  // 3c. Overview: what to do next, from the work above (Builder checks: some failed; Studio: ready to train)
+  const ov = await ctx.newPage();
+  await ov.goto(SITE);
+  await ov.waitForSelector("#overview:not([hidden])");
+  check((await ov.textContent("h1")).trim() === "Overview", "overview: returning visitor sees the overview");
+  const attnRows = ov.locator("#attnList .attn-row");
+  const kite = attnRows.filter({ hasText: "Kite" });
+  check((await kite.count()) === 1 && /checks failed/.test(await kite.textContent()), "overview: failed Builder checks need attention, with project and reason");
+  check((await attnRows.filter({ hasText: "Ready to train" }).count()) === 1, "overview: Studio project ready to train is listed");
+  check(/of 17 approved/.test(await ov.textContent("#mExamples")) && /of \d+ passed/.test(await ov.textContent("#mChecks")), "overview: summary keeps approved examples and passed checks separate");
+  check((await ov.locator("#workBody tr").count()) === 2, "overview: your work lists the assistant and the Studio project");
+  check((await ov.textContent("[data-attn-count]")).trim() === "1", "sidebar: attention count matches blocking items");
+  await ov.screenshot({ path: `${SHOTS}/overview.png`, fullPage: true });
+  await kite.locator("a.btn").click();
+  await ov.waitForURL(/builder\.html#test$/);
+  await ov.waitForSelector('section[data-step="test"]:not([hidden])');
+  check((await ov.inputValue("#asstName")) === "Kite", "overview: the attention action opens that assistant's Test step");
+  const savedWork = await ov.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter((k) => k.startsWith("mentis.")).map((k) => [k, localStorage.getItem(k)]))));
+
   // 4. The published embed on a separate site (different origin)
   const e = await ctx.newPage();
   await e.goto(`http://127.0.0.1:8081/test-embed/?widget=http://localhost:8080/embed.js&assistant=${token}`);
@@ -207,6 +226,14 @@ try {
   await mh.waitForTimeout(800);
   check(await mh.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile: homepage has no horizontal scroll");
   await mh.screenshot({ path: `${SHOTS}/mobile-home.png` });
+  const mo = await mctx.newPage();
+  await mo.goto(SITE);
+  await mo.evaluate((d) => { for (const [k, v] of Object.entries(JSON.parse(d))) localStorage.setItem(k, v); }, savedWork);
+  await mo.reload();
+  await mo.waitForSelector("#overview:not([hidden])");
+  const [ya, ym] = await mo.evaluate(() => [document.getElementById("attn").getBoundingClientRect().top, document.querySelector(".metrics").getBoundingClientRect().top]);
+  check(ya < ym && await mo.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "mobile: Needs your attention comes first, no horizontal scroll");
+  await mo.screenshot({ path: `${SHOTS}/mobile-overview.png` });
   const mb = await mctx.newPage();
   await mb.goto(SITE + "builder.html?mock=1&template=portfolio-sample");
   await mb.waitForSelector('section[data-step="assistant"]:not([hidden])');

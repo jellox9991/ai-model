@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mentis Chat</title><link rel="stylesheet" href="styles.css"></head>
-<body class="app">
-<nav class="nav"><a class="brand" href="./">Mentis</a><a href="chat.html" aria-current="page">Chat</a><a href="builder.html">Builder</a><a href="studio.html">Model Studio</a></nav>
-<main class="chat-page">
+<title>{{PRODUCT}} Chat</title><link rel="stylesheet" href="styles.css"></head>
+<body class="shelled app">
+<!--#shell page="chat"-->
+<main id="main" class="chat-page">
   <aside class="chat-side card">
-    <h1>Mentis Chat</h1>
+    <h1>{{PRODUCT}} Chat</h1>
     <p class="hint">Ask anything in English or Arabic. The model runs in this browser: your messages are not sent to a server.</p>
     <label for="model">Model</label><select id="model"></select>
     <p class="hint" id="modelNote"></p>
@@ -25,4 +25,4 @@
   </aside>
   <section class="chat-main frame" id="chat"></section>
 </main>
-<script type="module" src="js/chat.js"></script></body></html>
+<script type="module" src="js/chat.js"></script><script type="module" src="js/shell.js"></script></body></html>

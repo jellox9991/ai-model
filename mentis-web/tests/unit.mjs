@@ -6,6 +6,7 @@ import { compileKnowledge, knowledgeText } from "../src/knowledge.js";
 import { encodeConfig, decodeConfig } from "../src/share.js";
 import { isRefusal, unsupportedSpecifics, grade, buildTestSet } from "../src/checks.js";
 import { buildSystemPrompt } from "../src/prompts.js";
+import { overview, draftFingerprint } from "../src/overview.js";
 import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml } from "../src/studio-lib.js";
 
 let n = 0; const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log("PASS ", name); }, (e) => { console.log("FAIL ", name, "\n   ", e.message); process.exitCode = 1; });
@@ -121,3 +122,25 @@ await t("research: direct uses one pass, review replaces draft, Stop restores dr
   assert.deepEqual(await run(true, true), { calls: 2, text: "Draft", turns: 0 });
 });
 console.log(`\n${n} passed`);
+
+await t("overview: empty browser has no work and no made-up items", () => {
+  const o = overview({ builder: null, studio: null, checks: null });
+  assert.equal(o.empty, true); assert.deepEqual(o.attention, []); assert.equal(o.metrics.checks, null);
+});
+await t("overview: failed checks need attention and link to the Test step; stale checks are only informational", () => {
+  const builder = { site: { name: "Kite Bikes" }, assistant: { name: "Kite", scope: "content_first", instructions: "x" }, faqs: [{ q: "a", a: "b", kind: "faq" }] };
+  const fp = draftFingerprint(builder);
+  let o = overview({ builder, studio: null, checks: { at: "2026-12-01T00:00:00Z", passed: 5, total: 7, failed: ["What can you help me with?"], fingerprint: fp } });
+  assert.equal(o.attention.length, 1); assert.equal(o.attention[0].action.href, "builder.html#test"); assert.match(o.attention[0].reason, /2 of 7 checks failed/);
+  assert.equal(o.attention[0].project, "Kite · Kite Bikes");
+  o = overview({ builder, studio: null, checks: { passed: 5, total: 7, fingerprint: "old" } });
+  assert.equal(o.attention[0].tone, "info"); assert.match(o.attention[0].reason, /changed since/);
+  o = overview({ builder, studio: null, checks: { passed: 7, total: 7, fingerprint: fp } });
+  assert.equal(o.attention.length, 0); assert.equal(o.work[0].next.href, "builder.html#publish");
+});
+await t("overview: Studio asks for approvals before anything else in the examples", () => {
+  const studio = { behavior: "answer-first", goal: "g", approver: "J", examples: [{ id: "ex-1", prompt: "q", answer: "a", split: "train", approved: false }] };
+  const o = overview({ builder: null, studio, checks: null });
+  assert.match(o.attention[0].reason, /1 example waiting for your approval/); assert.equal(o.attention[0].action.href, "studio.html#examples");
+  assert.deepEqual([o.metrics.examples.approved, o.metrics.examples.total], [0, 1]);
+});

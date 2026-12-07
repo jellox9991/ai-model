@@ -1,3 +1,4 @@
+import { PRODUCT } from "./brand.js";
 import { MentisChat } from "./chat-ui.js";
 import { loadPublishedConfig, validateConfig } from "./config-load.js";
 import { decodeConfig } from "./share.js";
@@ -13,7 +14,7 @@ async function getConfig() {
 
 getConfig()
   .then((config) => {
-    document.title = `${config.assistant.name || "Mentis"}${config.site.name ? " — " + config.site.name : ""}`;
+    document.title = `${config.assistant.name || PRODUCT}${config.site.name ? " — " + config.site.name : ""}`;
     window.mentis = new MentisChat(root, config, {
       mock: p.get("mock") === "1",
       panelOpen: p.get("panel") !== "0",
