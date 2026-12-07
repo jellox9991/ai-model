@@ -6,7 +6,8 @@ import { compileKnowledge, knowledgeText } from "../src/knowledge.js";
 import { encodeConfig, decodeConfig } from "../src/share.js";
 import { isRefusal, unsupportedSpecifics, grade, buildTestSet } from "../src/checks.js";
 import { buildSystemPrompt } from "../src/prompts.js";
-import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml, zipFiles, trainingKit } from "../src/studio-lib.js";
+import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml } from "../src/studio-lib.js";
+import { zipFiles, trainingKit } from "../src/studio-lib.js";
 import { crc32 } from "node:zlib";
 
 let n = 0; const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log("PASS ", name); }, (e) => { console.log("FAIL ", name, "\n   ", e.message); process.exitCode = 1; });

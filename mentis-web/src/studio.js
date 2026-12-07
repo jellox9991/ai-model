@@ -1,8 +1,9 @@
 // Mentis Model Studio UI. Project state lives in localStorage; training runs outside the browser.
-import { BASES, baseById, validate, toRow, jsonl, scoreAnswer, summarize, configYaml, localSteps, modelfile, notebook, zipFiles, trainingKit } from "./studio-lib.js";
+import { BASES, baseById, validate, toRow, jsonl, scoreAnswer, summarize, configYaml, localSteps, modelfile, notebook } from "./studio-lib.js";
 import { parseFaqs } from "./faq-parse.js";
 import { WebLLMEngine, MockEngine, detectSupport, pickModelId, modelInfo } from "./engine.js";
 import { BEHAVIOR } from "./prompts.js";
+import { zipFiles, trainingKit } from "./studio-lib.js";
 
 const $ = (id) => document.getElementById(id);
 const KEY = "mentis.studio.v1";
