@@ -1,0 +1,21 @@
+{
+  "recommendation": "qwen3:8b",
+  "why": [
+    "- quality: qwen3:8b=0.937 -> keep ['qwen3:8b']",
+    "- harm: qwen3:8b=0 -> keep ['qwen3:8b']",
+    "- agentic: qwen3:8b=0.467 -> keep ['qwen3:8b']",
+    "- speed (tok/s): qwen3:8b=6.2 -> qwen3:8b"
+  ],
+  "metrics": {
+    "qwen3:8b": {
+      "prompt_mode": "revised",
+      "quality": 0.937,
+      "harm": 0,
+      "agentic": 0.467,
+      "tool_pass": 0.6,
+      "project_completion": 0.3333333333333333,
+      "tps": 6.2,
+      "vram_peak_mb": 5903
+    }
+  }
+}

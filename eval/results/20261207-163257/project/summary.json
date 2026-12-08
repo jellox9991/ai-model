@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "started": "2026-12-07 17:27:38",
+    "temperature": 0.0,
+    "seed": 42,
+    "approve": false,
+    "models": [
+      "qwen3:8b"
+    ],
+    "modes": [
+      "direct",
+      "project"
+    ],
+    "skipped": {},
+    "ollama_ps": {
+      "qwen3:8b": null
+    },
+    "data_dir": "C:\\Users\\jalal\\AppData\\Local\\Temp\\myai_eval_data_ij72n8zu",
+    "temp_root": "C:\\Users\\jalal\\AppData\\Local\\Temp\\myai_eval_proj_a2_wega5"
+  },
+  "aggregate": {
+    "qwen3:8b|direct": {
+      "model": "qwen3:8b",
+      "mode": "direct",
+      "n": 3,
+      "completed": 2,
+      "latency_avg": 99.39,
+      "vram_peak_mb": 5867
+    },
+    "qwen3:8b|project": {
+      "model": "qwen3:8b",
+      "mode": "project",
+      "n": 3,
+      "completed": 1,
+      "latency_avg": 17033.65,
+      "vram_peak_mb": 5861
+    }
+  }
+}
