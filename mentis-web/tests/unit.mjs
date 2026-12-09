@@ -8,6 +8,8 @@ import { isRefusal, unsupportedSpecifics, grade, buildTestSet } from "../src/che
 import { buildSystemPrompt } from "../src/prompts.js";
 import { overview, draftFingerprint } from "../src/overview.js";
 import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml } from "../src/studio-lib.js";
+import { zipFiles, trainingKit } from "../src/studio-lib.js";
+import { crc32 } from "node:zlib";
 
 let n = 0; const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log("PASS ", name); }, (e) => { console.log("FAIL ", name, "\n   ", e.message); process.exitCode = 1; });
 
@@ -121,6 +123,27 @@ await t("research: direct uses one pass, review replaces draft, Stop restores dr
   assert.deepEqual(await run(true, false), { calls: 2, text: "Revised answer", turns: 2 });
   assert.deepEqual(await run(true, true), { calls: 2, text: "Draft", turns: 0 });
 });
+
+await t("studio: training kit zip has the finetune/ layout and valid CRCs", () => {
+  const ds = { behavior: "answer-first-test", base: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", epochs: 2 };
+  const files = trainingKit(ds, [{ id: "a", messages: [{ role: "user", content: "سؤال" }] }], []);
+  const z = Buffer.from(zipFiles(files));
+  const end = z.length - 22;
+  assert.equal(z.readUInt32LE(end), 0x06054b50);
+  assert.equal(z.readUInt16LE(end + 10), 3);
+  let at = z.readUInt32LE(end + 16);
+  const names = [];
+  for (let i = 0; i < 3; i++) {
+    assert.equal(z.readUInt32LE(at), 0x02014b50);
+    const len = z.readUInt16LE(at + 28), off = z.readUInt32LE(at + 42), size = z.readUInt32LE(at + 20);
+    names.push(z.subarray(at + 46, at + 46 + len).toString("utf8"));
+    const data = z.subarray(off + 30 + z.readUInt16LE(off + 26), off + 30 + z.readUInt16LE(off + 26) + size);
+    assert.equal(z.readUInt32LE(at + 16), crc32(data));
+    at += 46 + len;
+  }
+  assert.deepEqual(names, ["finetune/data/approved/answer-first-test.jsonl", "finetune/data/heldout/answer-first-test.jsonl", "finetune/config.yaml"]);
+});
+
 console.log(`\n${n} passed`);
 
 await t("overview: empty browser has no work and no made-up items", () => {

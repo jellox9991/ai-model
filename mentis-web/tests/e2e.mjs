@@ -120,7 +120,7 @@ try {
   // 3b. Model Studio: goal → examples (from the Builder + new ones) → train kit → compare → export
   const st = await ctx.newPage();
   await st.goto(SITE + "studio.html?mock=1");
-  await st.evaluate(() => localStorage.removeItem("mentis.studio.v1"));
+  await st.evaluate(() => { localStorage.removeItem("mentis.studio.v1"); localStorage.removeItem("mentis.studio.comparison.v1"); });
   await st.reload();
   await st.fill("#behavior", "answer-first-bikes");
   await st.fill("#goal", "Base model opens with a long preamble before answering shop questions.");
@@ -154,6 +154,16 @@ try {
   const [nbDl] = await Promise.all([st.waitForEvent("download"), st.click("#dlNotebook")]);
   const nb = JSON.parse(readFileSync(await nbDl.path(), "utf8"));
   check(nbDl.suggestedFilename() === "mentis-answer-first-bikes.ipynb" && nb.cells.length >= 8 && /e-bike drivetrains/.test(JSON.stringify(nb)) && /Edited answer/.test(JSON.stringify(nb)), "studio: Colab notebook download embeds the approved examples");
+  const kitDls = []; st.on("download", (d) => kitDls.push(d));
+  await st.click("#dlKit"); await sleep(1000); st.removeAllListeners("download");
+  const kit = kitDls.length === 1 ? readFileSync(await kitDls[0].path()) : Buffer.alloc(0);
+  const kitNames = [];   // read file names from the zip's central directory
+  if (kit.length > 22) for (let at = kit.readUInt32LE(kit.length - 6), i = 0; i < kit.readUInt16LE(kit.length - 12); i++) {
+    const len = kit.readUInt16LE(at + 28); kitNames.push(kit.subarray(at + 46, at + 46 + len).toString("utf8")); at += 46 + len;
+  }
+  check(kitDls.length === 1 && kitDls[0].suggestedFilename() === "mentis-kit-answer-first-bikes.zip"
+    && kitNames.join("|") === "finetune/data/approved/answer-first-bikes.jsonl|finetune/data/heldout/answer-first-bikes.jsonl|finetune/config.yaml"
+    && /Edited answer/.test(kit.toString("utf8")), `studio: training kit is one zip in the finetune/ layout (${kitDls.length} download(s), ${kitNames.join(", ")})`);
   await st.screenshot({ path: `${SHOTS}/studio-train.png` });
   await st.click('[data-go="compare"]');
   await st.click("#runCmp");
@@ -165,6 +175,10 @@ try {
   await st.waitForFunction(() => window.studio.comparison?.source === "colab");
   const sum = await st.evaluate(() => window.studio.comparison.summary);
   check(sum.tuned.overlap > sum.original.overlap && sum.original.refusals === 2 && sum.tuned.refusals === 0, "studio: comparison.json from Colab is scored (refusals and overlap)");
+  await st.reload();
+  await st.waitForFunction(() => window.studio.comparison?.source === "colab");
+  check((await st.locator("#cmpTable tbody tr").count()) === 2, "studio: the loaded comparison survives a page reload");
+  await st.click('[data-go="compare"]');
   await st.screenshot({ path: `${SHOTS}/studio-compare.png`, fullPage: true });
   await st.click('[data-go="export"]');
   check(/ADAPTER \.\/adapter\.gguf/.test(await st.textContent("#modelfile")) && /FROM qwen2\.5:1\.5b-instruct/.test(await st.textContent("#modelfile")), "studio: Ollama Modelfile for the adapter");

@@ -137,11 +137,11 @@ output_dir: finetune/out
 }
 
 export function localSteps(ds) {
-  return `# 1. Put the files from this kit into your ai-model checkout:
-#      train.jsonl   -> finetune/data/approved/${ds.behavior}.jsonl
-#      heldout.jsonl -> finetune/data/heldout/${ds.behavior}.jsonl
-#      config.yaml   -> finetune/config.yaml
-# 2. Validate, dry-run, train (Windows PowerShell shown; use .venv-train/bin/python on Linux):
+  return `# 1. Unzip the kit at the root of your ai-model checkout. It adds:
+#      finetune/data/approved/${ds.behavior}.jsonl   (training)
+#      finetune/data/heldout/${ds.behavior}.jsonl    (held-out)
+#      finetune/config.yaml                          (replaces the default config)
+# 2. Validate, dry-run, train (Windows PowerShell shown; on Linux/macOS use .venv-train/bin/python and / paths):
 .\\.venv-train\\Scripts\\python.exe finetune\\validate_data.py
 .\\.venv-train\\Scripts\\python.exe finetune\\train_qlora.py --dry-run
 .\\.venv-train\\Scripts\\python.exe finetune\\train_qlora.py
@@ -283,4 +283,42 @@ HfApi().upload_folder(folder_path="mlc", repo_id=HF_REPO)
 print("In ${PRODUCT} Model Studio → Compare, paste:", f"https://huggingface.co/{HF_REPO}")`)] : []),
   ];
   return { nbformat: 4, nbformat_minor: 5, metadata: { accelerator: "GPU", colab: { provenance: [] }, kernelspec: { name: "python3", display_name: "Python 3" } }, cells };
+}
+
+// ---------- training kit as one .zip (stored, no compression), so the browser makes a single download
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+export function zipFiles(files, date = new Date()) {
+  const enc = new TextEncoder(), parts = [], central = [];
+  const dosTime = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+  const dosDate = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const head = (sig) => { const h = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)); h.setUint32(0, sig, true); return h; };
+    const lh = head(0x04034b50);
+    [[4, 20], [6, 0x0800], [8, 0], [10, dosTime], [12, dosDate]].forEach(([o, v]) => lh.setUint16(o, v, true));   // 0x0800: UTF-8 names
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = head(0x02014b50);
+    [[4, 20], [6, 20], [8, 0x0800], [10, 0], [12, dosTime], [14, dosDate]].forEach(([o, v]) => ch.setUint16(o, v, true));
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  const all = [...parts, ...central, new Uint8Array(end.buffer)], out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+  let at = 0; for (const p of all) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+// Files laid out as they go in the ai-model checkout: unzip at the repository root.
+export function trainingKit(ds, trainRows, heldRows) {
+  return [
+    { name: `finetune/data/approved/${ds.behavior}.jsonl`, data: jsonl(trainRows) },
+    { name: `finetune/data/heldout/${ds.behavior}.jsonl`, data: jsonl(heldRows) },
+    { name: "finetune/config.yaml", data: configYaml(ds) },
+  ];
 }
