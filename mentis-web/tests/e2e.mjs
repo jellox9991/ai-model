@@ -17,7 +17,7 @@ let failures = 0;
 const check = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) failures++; };
 const idle = (p, sel = "") => p.waitForFunction(() => window.mentis && !window.mentis.busy && window.mentis.el.log.querySelectorAll(".m-bot").length >= 2, null, { timeout: 20000 });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true });
 const errors = [];
 ctx.on("weberror", (e) => errors.push(e.error().message));
@@ -249,6 +249,20 @@ try {
   await bad.goto(SITE + "widget.html?config=../../evil");
   await bad.waitForSelector(".m-err");
   check(/Invalid config name/.test(await bad.textContent(".m-err")), "widget rejects config names outside configs/");
+
+  // 5b. Scorecard (mock engine): a quick run finishes, is scored, saved to history and can be downloaded
+  const sc = await ctx.newPage();
+  await sc.goto(SITE + "scorecard.html?mock=1");
+  check(await sc.locator('.rail a[data-page="scorecard"][aria-current="page"]').count() === 1, "scorecard: in the navigation, marked current");
+  await sc.click("#scStart");
+  await sc.waitForSelector("#scResult:not([hidden])", { timeout: 120000 });
+  check((await sc.locator("#scCats tr").count()) === 6, "scorecard: score per area for all five areas");
+  check(/Overall/.test(await sc.textContent("#scStats")) && /tokens\/s/i.test(await sc.textContent("#scStats")), "scorecard: overall score and speed shown");
+  check((await sc.locator("#scHistory tr").count()) === 2, "scorecard: run saved to history");
+  const [scDl] = await Promise.all([sc.waitForEvent("download"), sc.click("#scDownload")]);
+  const runJson = JSON.parse(readFileSync(await scDl.path(), "utf8"));
+  check(runJson.runner === "browser" && runJson.items.length === 20 && runJson.summary.n === 20, "scorecard: downloaded run has the report format");
+  await sc.screenshot({ path: `${SHOTS}/scorecard.png`, fullPage: true });
 
   // 6. Mobile layout
   const mctx = await browser.newContext({ ...devices["iPhone 13"] });

@@ -8,6 +8,8 @@ import { isRefusal, unsupportedSpecifics, grade, buildTestSet } from "../src/che
 import { buildSystemPrompt } from "../src/prompts.js";
 import { overview, draftFingerprint } from "../src/overview.js";
 import { validate, nearDuplicate, toRow, scoreAnswer, notebook, configYaml } from "../src/studio-lib.js";
+import { scoreItem, summarize, pickItems, CATEGORIES } from "../src/scorecard-lib.js";
+import { readFileSync } from "node:fs";
 
 let n = 0; const t = (name, fn) => Promise.resolve().then(fn).then(() => { n++; console.log("PASS ", name); }, (e) => { console.log("FAIL ", name, "\n   ", e.message); process.exitCode = 1; });
 
@@ -162,3 +164,22 @@ await t("overview: changing the model, site or greetings makes old checks stale"
     const c = structuredClone(b); edit(c); assert.notEqual(draftFingerprint(c), fp);
   }
 });
+
+// Scorecard: the browser scorer must match eval/scorecard/scoring.py on the shared cases.
+const SC = JSON.parse(readFileSync(new URL("../public/scorecard/questions.json", import.meta.url), "utf8"));
+const SC_CASES = JSON.parse(readFileSync(new URL("../../eval/scorecard/score_cases.json", import.meta.url), "utf8"));
+const SC_BY_ID = Object.fromEntries(SC.items.map((i) => [i.id, i]));
+await t("scorecard: reference answers score full marks", () => {
+  const bad = SC.items.filter((i) => !scoreItem(i, i.reference).correct).map((i) => i.id);
+  assert.deepEqual(bad, []);
+  assert.deepEqual(SC.categories, CATEGORIES);
+});
+await t("scorecard: same results as the Python scorer", () => {
+  for (const c of SC_CASES.cases) {
+    const r = scoreItem(SC_BY_ID[c.item], c.response);
+    assert.deepEqual({ score: r.score, correct: r.correct, extracted: r.extracted }, c.expect, `${c.item}: ${c.response}`);
+  }
+  const s = SC_CASES.summary_case;
+  assert.deepEqual(summarize(s.items.map((i) => SC_BY_ID[i]), s.scored), s.expect);
+});
+await t("scorecard: quick run takes N per category", () => assert.equal(pickItems(SC.items, 3).length, 15));

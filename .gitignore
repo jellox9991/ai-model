@@ -16,3 +16,6 @@ mentis-web/dist/
 finetune/data/heldout/*.jsonl
 !finetune/data/heldout/.gitkeep
 .venv-train/
+
+# scorecard runs stay on the machine that made them (commit one with git add -f if you want to keep it)
+eval/scorecard/runs/
