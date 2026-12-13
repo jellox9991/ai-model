@@ -165,7 +165,7 @@ function renderHistory() {
   $("scClear").hidden = false;
   const head = `<tr><th>When</th><th>Model</th><th>Questions</th><th>Overall</th>${CATEGORIES.map((c) => `<th>${CATEGORY_LABELS[c]}</th>`).join("")}<th>Tokens/s</th><th>Change</th><th>Note</th></tr>`;
   const rows = runs.map((r, i) => {
-    const prev = runs.slice(0, i).reverse().find((p) => p.model.id === r.model.id);
+    const prev = runs.slice(0, i).reverse().find((p) => p.model.id === r.model.id && p.set_version === r.set_version);
     const d = prev ? change(prev, r) : null;
     const dTxt = d === null ? "-" : `<span class="${d > 0 ? "sc-up" : d < 0 ? "sc-down" : ""}">${d > 0 ? "+" : ""}${d.toFixed(1)}</span>`;
     return `<tr><td>${esc(r.created.replace("T", " ").slice(0, 16))}</td><td>${esc(r.model.label)}</td><td>${r.summary.n}</td><td><b>${fmt(r.summary.overall, 1)}</b></td>${CATEGORIES.map((c) => `<td>${fmt(r.summary.categories[c]?.score)}</td>`).join("")}<td>${fmt(r.summary.speed.tps_p50, 1)}</td><td>${dTxt}</td><td>${esc(r.label || "")}</td></tr>`;

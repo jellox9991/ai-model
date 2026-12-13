@@ -37,6 +37,17 @@ def load_runs(folder: Path, qs: dict) -> list[dict]:
             continue
         if not isinstance(r, dict) or "items" not in r or "model" not in r:
             continue
+        same_set = r.get("set_version") == qs["set_version"]
+        if not same_set:
+            # Answers to an older question set can't be re-scored against today's questions (an id may now hold a
+            # different question). Keep the run's own saved scores and leave it out of the latest/change tables.
+            summ = r.get("summary")
+            if not summ:
+                continue
+            runs.append({"file": p.name, "raw": r, "rows": {}, "summary": summ, "model": r["model"].get("id"),
+                         "label": r["model"].get("label") or r["model"].get("id"), "created": r.get("created", ""),
+                         "runner": r.get("runner", "?"), "same_set": False, "note": r.get("label", "")})
+            continue
         rows, items = [], []
         for row in r["items"]:
             it = by_id.get(row.get("id"))
@@ -53,7 +64,7 @@ def load_runs(folder: Path, qs: dict) -> list[dict]:
         runs.append({"file": p.name, "raw": r, "rows": {x["id"]: x for x in rows}, "summary": summ,
                      "model": r["model"].get("id"), "label": r["model"].get("label") or r["model"].get("id"),
                      "created": r.get("created", ""), "runner": r.get("runner", "?"),
-                     "same_set": r.get("set_version") == qs["set_version"], "note": r.get("label", "")})
+                     "same_set": True, "note": r.get("label", "")})
     runs.sort(key=lambda x: x["created"])
     return runs
 
@@ -112,8 +123,9 @@ def build(folder: Path, out_dir: Path | None = None) -> tuple[Path, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     sections = []  # (title, intro, headers, rows)
 
+    current = [r for r in runs if r["same_set"]]  # only runs on today's questions are compared
     latest = {}
-    for r in runs:
+    for r in current:
         latest[r["model"]] = r
     rows = []
     for m, r in sorted(latest.items(), key=lambda kv: -(kv[1]["summary"]["overall"] or 0)):
@@ -130,7 +142,7 @@ def build(folder: Path, out_dir: Path | None = None) -> tuple[Path, Path]:
 
     rows = []
     by_model: dict[str, list] = {}
-    for r in runs:
+    for r in current:
         by_model.setdefault(r["model"], []).append(r)
     for m, rs in by_model.items():
         if len(rs) < 2:
@@ -152,8 +164,10 @@ def build(folder: Path, out_dir: Path | None = None) -> tuple[Path, Path]:
         s = r["summary"]
         rows.append([r["created"][:16].replace("T", " "), r["label"], r["runner"], s["n"], fmt(s["overall"], 1)] +
                     [fmt(s["categories"].get(c, {}).get("score")) for c in CATS] +
-                    [fmt(s["speed"]["tps_p50"], 1), r["note"] + ("" if r["same_set"] else " (older question set)"), r["file"]])
-    sections.append(("All runs", "", ["Run", "Model", "Where", "Questions", "Overall"] + [LABEL[c] for c in CATS] +
+                    [fmt((s.get("speed") or {}).get("tps_p50"), 1),
+                     r["note"] + ("" if r["same_set"] else f" (question set {r['raw'].get('set_version')}, saved scores)"), r["file"]])
+    sections.append(("All runs", "Runs made on an older question set show the scores saved at the time and are not "
+                     "compared with newer runs.", ["Run", "Model", "Where", "Questions", "Overall"] + [LABEL[c] for c in CATS] +
                      ["Tokens/s", "Note", "File"], rows))
 
     for m, r in sorted(latest.items()):
