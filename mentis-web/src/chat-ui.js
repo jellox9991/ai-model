@@ -3,6 +3,7 @@ import { PRODUCT } from "./brand.js";
 import { FaqIndex, detectLang } from "./retrieval.js";
 import { safeUrl } from "./faq-parse.js";
 import { buildSystemPrompt, scopeOf } from "./prompts.js";
+import { ThinkView } from "./think-view.js";
 import { WebLLMEngine, MockEngine, detectSupport, pickModelId, modelInfo, UNSUPPORTED_TEXT, DEFAULT_MODEL } from "./engine.js";
 
 const T = {
@@ -48,8 +49,8 @@ export function renderAnswer(text, hits) {
 }
 
 export class MentisChat {
-  constructor(root, config, { mock = false, panelOpen = true, lang = null, onEvent = null, research = () => false } = {}) {
-    this.root = root; this.config = config; this.mock = mock; this.onEvent = onEvent; this.research = research;
+  constructor(root, config, { mock = false, panelOpen = true, lang = null, onEvent = null, research = () => false, watch = () => false } = {}) {
+    this.root = root; this.config = config; this.mock = mock; this.onEvent = onEvent; this.research = research; this.watch = watch;
     this.lang = lang || config.site?.default_lang || (navigator.language?.startsWith("ar") ? "ar" : "en");
     this.index = new FaqIndex(config.faqs || []);
     this.engine = mock ? new MockEngine() : new WebLLMEngine();
@@ -254,15 +255,19 @@ export class MentisChat {
     const research = this.research();
     const t0 = performance.now(); let first = null, out = "", ntok = 0, usage = null, error = null;
     let draft = "";
+    // "Watch it think": tokens appear one by one, tinted by how sure the model was, with live speed and the
+    // top alternatives it considered for each token. Off unless the page turns it on.
+    const think = this.watch() ? new ThinkView(bot, this.lang) : null;
     this.step("streaming", "active", "…");
     this.event("Generating answer");
     try {
-      const streamPass = async (input, maxTokens) => {
-        for await (const ev of this.engine.stream(input, { maxTokens })) {
-          if (ev.type === "usage") { usage = ev.usage; continue; }
+      const streamPass = async (input, maxTokens, label = "") => {
+        if (think) think.start(label);
+        for await (const ev of this.engine.stream(input, { maxTokens, logprobs: !!think })) {
+          if (ev.type === "usage") { usage = ev.usage; think?.usage(ev.usage); continue; }
           if (first === null) { first = performance.now(); this.event(`First token after ${((first - t0) / 1000).toFixed(2)} s`); }
           out += ev.text; ntok++;
-          bubble.innerHTML = renderAnswer(out, hits);
+          if (think) think.token(ev, bubble); else bubble.innerHTML = renderAnswer(out, hits);
           this.step("streaming", "active", `${ntok} chunks`);
           this.el.log.scrollTop = this.el.log.scrollHeight;
         }
@@ -278,7 +283,7 @@ export class MentisChat {
         await streamPass([...messages, { role: "assistant", content: draft }, {
           role: "user",
           content: "Review your draft for incorrect assumptions, arithmetic, unsupported claims, and missing proof steps. Give a corrected standalone answer in the original user's language. Include the decisive check or remaining uncertainty. Do not claim external verification or invent sources.",
-        }], 900);
+        }], 900, "review");
       }
     } catch (e) {
       this.event(`Generation error: ${e.message || e}`, "warn");
@@ -292,6 +297,7 @@ export class MentisChat {
     this.event(`${stopped ? "Stopped" : "Finished"} in ${total.toFixed(1)} s · ${toks} tokens in the last pass`);
     const cited = new Set([...out.matchAll(/\[(\d+)\]/g)].map((m) => +m[1]).filter((n) => n >= 1 && n <= hits.length));
     bubble.innerHTML = renderAnswer(out || this.t("stopped"), hits) + this.sourceList(hits, cited);
+    think?.finish(total);
     if (error) {
       this.step("streaming", "error", this.t("error"));
       bubble.append(h("p", { class: "m-err" }, esc(error)));
