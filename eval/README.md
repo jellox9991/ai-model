@@ -9,6 +9,9 @@ Candidates: `qwen3:8b` (primary), `qwen3:14b`, `mistral-nemo:12b`, `llama3.1:8b`
 `mistral-nemo:12b` are not in `config/models.json` yet; `eval/models_extra.json` adds them **for the eval process
 only** (copy the entries into `config/models.json` to use them in the app).
 
+**Quick "how smart is it" score:** see [`scorecard/README.md`](scorecard/README.md) (80 fixed questions in five areas,
+scored automatically, with speed and run-to-run changes; also runs in the browser for Mentis web models).
+
 ## Running
 
 Needs the project venv (`requirements-dev.txt`: pytest, pypdf, reportlab, arabic-reshaper, python-bidi, psutil) and,

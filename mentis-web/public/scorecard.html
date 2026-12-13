@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{PRODUCT}} Scorecard</title><link rel="stylesheet" href="styles.css"></head>
+<body class="shelled">
+<!--#shell page="scorecard"-->
+<main id="main" class="page wide">
+  <div class="builder-head"><div><h1>Scorecard</h1><p class="hint">How smart is the model? It answers a fixed set of questions in five areas (knowledge, math, reasoning, Arabic, real use), every answer is scored automatically the same way each time, and the speed is measured. Runs stay in this browser.</p></div></div>
+
+  <div class="card sc-setup">
+    <div class="row">
+      <div><label for="scModel">Model</label><select id="scModel"></select></div>
+      <div><label for="scSize">Run size</label><select id="scSize"><option value="4">Quick: 4 per area (20 questions)</option><option value="0">Full: all questions</option></select></div>
+      <div><label for="scNote">Note (optional)</label><input id="scNote" placeholder="e.g. new system prompt"></div>
+    </div>
+    <p class="hint" id="scModelNote"></p>
+    <div class="row sc-actions"><button class="btn" id="scStart" type="button">Run the scorecard</button><button class="btn ghost" id="scStop" type="button" hidden>Stop</button></div>
+    <p class="hint" id="scStatus" role="status" aria-live="polite"></p>
+  </div>
+
+  <section class="card sc-live" id="scLive" hidden aria-label="Current question">
+    <div class="sc-live-head"><b id="scQ"></b><span class="hint" id="scSpeed"></span></div>
+    <pre class="sc-prompt" id="scPrompt" dir="auto"></pre>
+    <div class="sc-answer" id="scAnswer" dir="auto"></div>
+  </section>
+
+  <section class="card" id="scResult" hidden aria-labelledby="scResultTitle">
+    <h2 id="scResultTitle">Result</h2>
+    <div class="statrow" id="scStats"></div>
+    <div class="sc-scroll"><table class="sc-table" id="scCats"></table></div>
+    <div class="row sc-actions"><button class="btn ghost" id="scDownload" type="button">Download this run (JSON)</button></div>
+    <p class="hint">To compare it with My AI on your PC, put the downloaded file in <code>eval/scorecard/runs/</code> and run <code>python eval/scorecard/report.py</code>.</p>
+    <details><summary>Questions it missed</summary><div class="sc-scroll"><table class="sc-table" id="scMissed"></table></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="scHistTitle">
+    <h2 id="scHistTitle">Earlier runs in this browser</h2>
+    <p class="hint">The change column compares a run with the previous run of the same model, on the questions both answered (only runs on the same question set are compared). One question is worth 5 to 7 points in its area, so small changes can be noise.</p>
+    <div class="sc-scroll"><table class="sc-table" id="scHistory"></table></div>
+    <div class="row sc-actions"><button class="btn ghost sm" id="scClear" type="button">Clear history</button></div>
+  </section>
+</main>
+<script type="module" src="js/scorecard.js"></script><script type="module" src="js/shell.js"></script></body></html>

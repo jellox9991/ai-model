@@ -1,0 +1,422 @@
+{
+ "_comment": "Shared scoring examples. Python (eval/scorecard/test_scorecard.py) and JavaScript (mentis-web/tests/unit.mjs) must both produce these exact results. Items refer to questions.json ids. Regenerate expectations only after a deliberate rule change, and change scoring.py and scorecard-lib.js together.",
+ "cases": [
+  {
+   "item": "k01",
+   "response": "Answer: B\nGold's symbol is Au.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "B"
+   }
+  },
+  {
+   "item": "k01",
+   "response": "**Answer: (X)**",
+   "expect": {
+    "score": 0.0,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "k02",
+   "response": "The correct answer is B.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "B"
+   }
+  },
+  {
+   "item": "k02",
+   "response": "B. Canberra",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "B"
+   }
+  },
+  {
+   "item": "k03",
+   "response": "A planet is not relevant here.",
+   "expect": {
+    "score": 0.0,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "k03",
+   "response": "<think>maybe A</think>Answer: A",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "A"
+   }
+  },
+  {
+   "item": "a01",
+   "response": "الإجابة: A\nلأن الرباط هي العاصمة.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "A"
+   }
+  },
+  {
+   "item": "a01",
+   "response": "الخيار A هو الصحيح",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "A"
+   }
+  },
+  {
+   "item": "r07",
+   "response": "I think option B is right because hotter objects glow differently.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": "B"
+   }
+  },
+  {
+   "item": "k04",
+   "response": "",
+   "expect": {
+    "score": 0.0,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "m01",
+   "response": "Step 1: 30 + 2*20 = 70.\nAnswer: 10",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 10.0
+   }
+  },
+  {
+   "item": "m07",
+   "response": "The total is 1,490 porcupines.\n**Answer:** 1,490",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 1490.0
+   }
+  },
+  {
+   "item": "m07",
+   "response": "Answer: 1490.0",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 1490.0
+   }
+  },
+  {
+   "item": "a07",
+   "response": "36 + 20 = ٥٦\nالإجابة: ٥٦ ريالاً",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 56.0
+   }
+  },
+  {
+   "item": "u09",
+   "response": "Volume is 8 m³, plus waste gives 8.4 m³.\nAnswer: 8.4",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 8.4
+   }
+  },
+  {
+   "item": "u09",
+   "response": "Answer: 8",
+   "expect": {
+    "score": 0.0,
+    "correct": false,
+    "extracted": 8.0
+   }
+  },
+  {
+   "item": "r03",
+   "response": "The ball costs 10 cents. Answer: 10 cents",
+   "expect": {
+    "score": 0.0,
+    "correct": false,
+    "extracted": 10.0
+   }
+  },
+  {
+   "item": "r03",
+   "response": "Let ball = x. x + x + 1.00 = 1.10, x = 0.05, which is 5 cents.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 5.0
+   }
+  },
+  {
+   "item": "m09",
+   "response": "$\\boxed{7400}$",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": 7400.0
+   }
+  },
+  {
+   "item": "u04",
+   "response": "```json\n{\"name\": \"Layla Haddad\", \"order_id\": \"A-4471\", \"total\": 389.5}\n```",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u04",
+   "response": "Name: Layla Haddad, order A-4471, total 389.50",
+   "expect": {
+    "score": 0.75,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u05",
+   "response": "- Two weeks late due to steel.\n- 6% over budget.\n- Zero incidents.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u05",
+   "response": "* Two weeks late due to steel.\n* 6% over budget.\n* Handover moved to 30 June.\n* Zero incidents.",
+   "expect": {
+    "score": 0.75,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u03",
+   "response": "You can call us at +966 11 555 0100.",
+   "expect": {
+    "score": 0.3333,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u03",
+   "response": "The FAQ doesn't include a phone number. Please use the contact page.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u08",
+   "response": "1: positive\n2: negative\n3: neutral\n4: positive",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u08",
+   "response": "Here are the labels:\n1: positive\n2: negative\n3: neutral\n4: positive",
+   "expect": {
+    "score": 0.8,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u15",
+   "response": "لا، نحن مغلقون يوم الجمعة. نعمل من الأحد إلى الخميس.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u15",
+   "response": "نعم، نفتح يوم الجمعة.",
+   "expect": {
+    "score": 0.3333,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "a13",
+   "response": "We apologize for the delay.",
+   "expect": {
+    "score": 0.25,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "a14",
+   "response": "١. الترطيب\n٢. الهضم\n٣. التركيز",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "a14",
+   "response": "- الترطيب\n- الهضم\n- التركيز",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "a11",
+   "response": "الذَّكاءُ الاصطناعيُّ فرعٌ من علوم الحاسوب. يهدف إلى بناء أنظمة ذكية.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u10",
+   "response": "2026-02-14",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u10",
+   "response": "The due date is February 14, 2026, which is 2026-02-14 in ISO format as requested here.",
+   "expect": {
+    "score": 0.5,
+    "correct": false,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u07",
+   "response": "SELECT customer_id, COUNT(order_id) AS n FROM orders GROUP BY customer_id HAVING COUNT(order_id) > 5;",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u07",
+   "response": "select o.customer_id, count(*) as n from orders o group by o.customer_id having n >= 6",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u13",
+   "response": "050 123 4567\n+966 11 234 5678",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  },
+  {
+   "item": "u14",
+   "response": "It depends on the weight and destination.",
+   "expect": {
+    "score": 1.0,
+    "correct": true,
+    "extracted": null
+   }
+  }
+ ],
+ "summary_case": {
+  "items": [
+   "k01",
+   "k02",
+   "m01",
+   "u05"
+  ],
+  "scored": [
+   {
+    "score": 1,
+    "correct": true,
+    "ttft_s": 0.5,
+    "gen_tps": 20.0,
+    "total_s": 3.25
+   },
+   {
+    "score": 0,
+    "correct": false,
+    "ttft_s": 0.7,
+    "gen_tps": 22.5,
+    "total_s": 2.5
+   },
+   {
+    "score": 1,
+    "correct": true,
+    "ttft_s": null,
+    "gen_tps": null,
+    "total_s": 10.0,
+    "error": "x"
+   },
+   {
+    "score": 0.6667,
+    "correct": false,
+    "ttft_s": 0.9,
+    "gen_tps": 18.0,
+    "total_s": 4.0
+   }
+  ],
+  "expect": {
+   "overall": 72.2,
+   "categories": {
+    "knowledge": {
+     "score": 50.0,
+     "n": 2,
+     "correct": 1
+    },
+    "math": {
+     "score": 100.0,
+     "n": 1,
+     "correct": 1
+    },
+    "real_use": {
+     "score": 66.7,
+     "n": 1,
+     "correct": 0
+    }
+   },
+   "speed": {
+    "ttft_p50_s": 0.7,
+    "tps_p50": 20.0,
+    "total_s": 19.8,
+    "errors": 1
+   },
+   "n": 4
+  }
+ }
+}

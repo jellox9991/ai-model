@@ -49,3 +49,13 @@ Community License) and each model card. If you redistribute weights or fine-tune
 license and NOTICE files as required.
 
 The `mentis-web/` sub-project has its own dependencies and is not covered by this file.
+
+## Benchmark questions (scorecard)
+
+`eval/scorecard/questions.json` (and its copy `mentis-web/public/scorecard/questions.json`) contains small fixed
+samples of two public benchmarks, next to questions written for this project:
+
+| Source | Items | License |
+|---|---|---|
+| GSM8K test split, https://github.com/openai/grade-school-math | 15 | MIT, Copyright (c) 2021 OpenAI |
+| ARC-Challenge test split (Clark et al. 2018), https://allenai.org/data/arc | 9 | CC BY-SA 4.0, Allen Institute for AI. Adapted (answer-format instruction added); the adapted items are shared under CC BY-SA 4.0. |
