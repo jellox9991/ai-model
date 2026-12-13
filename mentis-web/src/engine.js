@@ -42,6 +42,9 @@ export function pickModelId(requested, support) {
   return support && support.f16 ? m.id : m.f32; // devices without shader-f16 need the f32 build
 }
 
+export const TOP_K = 5;
+const toLp = (x) => ({ token: x.token, p: Math.exp(x.logprob), top: (x.top_logprobs || []).map((t) => ({ token: t.token, p: Math.exp(t.logprob) })) });
+
 export class WebLLMEngine {
   constructor() { this.engine = null; this.modelId = null; }
 
@@ -74,14 +77,18 @@ export class WebLLMEngine {
     this.engine = null; this.worker = null; this.modelId = null;
   }
 
-  async *stream(messages, { maxTokens = 400, temperature = 0.3 } = {}) {
+  // logprobs: true also yields, per chunk, the sampled tokens with their probability and the top 5
+  // alternatives (WebLLM copies the logits to the CPU for this, so generation is a little slower).
+  async *stream(messages, { maxTokens = 400, temperature = 0.3, logprobs = false } = {}) {
     this.stopped = false;
     const chunks = await this.engine.chat.completions.create({
       messages, stream: true, temperature, top_p: 0.9, max_tokens: maxTokens, stream_options: { include_usage: true },
+      ...(logprobs ? { logprobs: true, top_logprobs: TOP_K } : {}),
     });
     for await (const c of chunks) {
       const delta = c.choices?.[0]?.delta?.content;
-      if (delta) yield { type: "token", text: delta };
+      const lp = c.choices?.[0]?.logprobs?.content;
+      if (delta) yield { type: "token", text: delta, ...(lp?.length ? { lp: lp.map(toLp) } : {}) };
       if (c.usage) yield { type: "usage", usage: c.usage };
     }
   }
@@ -98,7 +105,7 @@ export class MockEngine {
     for (const [text, progress] of steps) { await sleep(120); onProgress({ progress, text: `${text} [${Math.round(progress * 100)}%] (mock)` }); }
     this.modelId = modelId;
   }
-  async *stream(messages) {
+  async *stream(messages, { logprobs = false } = {}) {
     this.stopped = false;
     const ctx = messages[0].content;
     const user = messages[messages.length - 1].content;
@@ -114,13 +121,25 @@ export class MockEngine {
     let n = 0;
     for (const w of text.split(/(\s+)/)) {
       if (this.stopped) return;
-      await sleep(25); n++;
-      yield { type: "token", text: w };
+      await sleep(logprobs ? 45 : 25); n++;
+      yield { type: "token", text: w, ...(logprobs ? { lp: [mockLp(w, n)] } : {}) };
     }
     yield { type: "usage", usage: { completion_tokens: n, prompt_tokens: Math.round(ctx.length / 4) } };
   }
   stop() { this.stopped = true; }
   async unload() { this.modelId = null; }
+}
+
+// Made-up but stable token probabilities so the "watch it think" view can be tested without a GPU.
+const MOCK_ALTS = [" the", " a", " to", " and", " of", " is", " it", " you", ",", "."];
+function mockLp(token, n) {
+  const r = ((n * 2654435761) >>> 0) / 2 ** 32;
+  const p = token.trim() ? 0.3 + 0.68 * r : 0.97;
+  let rest = 1 - p;
+  const top = [{ token, p }];
+  for (let i = 0; i < TOP_K - 1; i++) { const q = rest * (i === TOP_K - 2 ? 0.5 : 0.55); rest -= q; top.push({ token: MOCK_ALTS[(n + i * 3) % MOCK_ALTS.length], p: q }); }
+  top.sort((a, b) => b.p - a.p);
+  return { token, p, top };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

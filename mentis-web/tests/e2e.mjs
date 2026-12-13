@@ -17,7 +17,7 @@ let failures = 0;
 const check = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) failures++; };
 const idle = (p, sel = "") => p.waitForFunction(() => window.mentis && !window.mentis.busy && window.mentis.el.log.querySelectorAll(".m-bot").length >= 2, null, { timeout: 20000 });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true });
 const errors = [];
 ctx.on("weberror", (e) => errors.push(e.error().message));
@@ -72,6 +72,26 @@ try {
   check(/Direct answer to: Explain compound interest/.test(await c.textContent("#chat .m-msg:last-child")), "chat: general question answered (mock)");
   check((await c.$$("#chat .m-src")).length === 0, "chat: no website sources in general mode");
   await c.screenshot({ path: `${SHOTS}/chat.png` });
+  // 2b. Watch it think: tokens tinted by certainty, live stats, top next-token choices, inspectable afterwards
+  check(!(await c.isChecked("#watch")), "watch: off by default");
+  await c.check("#watch");
+  await c.fill("#chat textarea", "How long should I boil an egg?");
+  await c.press("#chat textarea", "Enter");
+  await c.waitForSelector("#chat .m-bubble.m-live .tk");
+  await c.waitForFunction(() => document.querySelectorAll("#chat .m-live .tk").length >= 5);
+  check((await c.locator("#chat .m-cands li code").count()) === 5, "watch: shows the top 5 candidates while generating");
+  check(/tokens\/s/.test(await c.textContent('#chat .m-think [data-k="speed"]')) && /\d s/.test(await c.textContent('#chat .m-think [data-k="first"]')), "watch: live speed and time to first token");
+  await c.screenshot({ path: `${SHOTS}/chat-watch-live.png` });
+  await c.waitForFunction(() => !window.mentis.busy);
+  check(/Direct answer to: How long should I boil an egg/.test(await c.textContent("#chat .m-msg:last-child .m-bubble")) && !(await c.locator("#chat .m-live").count()), "watch: final answer renders normally");
+  await c.click("#chat .m-tview summary");
+  await c.click("#chat .m-tview .m-tokens .tk >> nth=2");
+  check((await c.locator("#chat .m-tview .m-cands li code").count()) === 5 && (await c.locator("#chat .m-tview .m-cands li.pick").count()) === 1, "watch: tapping a token shows what else the model considered");
+  check(/\d+%/.test(await c.textContent('#chat .m-think [data-k="sure"]')), "watch: average certainty shown");
+  await c.locator("#chat .m-msg:last-child").screenshot({ path: `${SHOTS}/chat-watch-tokens.png` });
+  await c.reload();
+  check(await c.isChecked("#watch"), "watch: setting is remembered");
+  await c.uncheck("#watch");
 
   // 3. Builder: blank assistant → content → test → publish
   const b = await ctx.newPage();

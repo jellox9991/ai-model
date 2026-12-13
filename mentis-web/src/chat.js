@@ -18,8 +18,10 @@ function start() {
     assistant: { name: `${PRODUCT} Chat`, scope: "general", model: sel.value, instructions: CHAT_INSTRUCTIONS,
       greeting: { en: `Hi, I'm ${PRODUCT}. Ask me anything.`, ar: `مرحباً، أنا ${PRODUCT_AR}. اسألني أي شيء.` } },
     faqs: [],
-  }, { mock, panelOpen: innerWidth > 1100, research: () => $("research").checked });
+  }, { mock, panelOpen: innerWidth > 1100, research: () => $("research").checked, watch: () => $("watch").checked });
 }
+$("watch").checked = localStorage.getItem("mentis.chat.watch") === "1";
+$("watch").onchange = () => localStorage.setItem("mentis.chat.watch", $("watch").checked ? "1" : "0");
 sel.onchange = () => { localStorage.setItem("mentis.chat.model", sel.value); start(); };
 $("newChat").onclick = start;
 document.querySelectorAll(".try button").forEach((b) => (b.onclick = () => window.mentis.ask(b.textContent)));
